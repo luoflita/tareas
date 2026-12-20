@@ -109,6 +109,10 @@
   .p-noche { justify-content:center; align-items:center; }
   .p-reloj { font-size:150px; font-weight:bold; text-align:center; }
   .p-fecha-grande { font-size:30px; text-align:center; color:#555; text-transform:none; }
+  .fechas { display:flex; gap:8px; margin-top:8px; }
+  .fecha-campo { flex:1; font-size:13px; color:#777; display:flex; flex-direction:column; gap:2px; }
+  .mas-adelante summary { font-weight:700; font-size:17px; cursor:pointer; }
+  .mas-adelante .tarea:first-of-type { margin-top:8px; }
   .aviso-tomada { background:#eef3ff; border-radius:12px; padding:10px 12px; margin-bottom:8px; font-size:15px; }
   .monto { width:130px; margin:0; padding:8px 10px; text-align:right; }
   .col-btn { display:flex; flex-direction:column; gap:6px; align-items:stretch; }
@@ -866,6 +870,7 @@
       var txt = el('div', 'txt');
       txt.appendChild(el('div', 'nom', x.texto));
       var det = [];
+      if (x.desde && !x.fecha) det.push('Desde el ' + x.desde);
       if (x.fecha) det.push(x.dias < 0 ? '⚠️ Venció el ' + x.fecha : x.dias === 0 ? '⏰ Es para hoy' : 'Para el ' + x.fecha + (x.dias <= 3 ? ' ⏰' : ''));
       if (TIPO === 'adulto' && x.quien) det.push(x.quien);
       if (det.length) txt.appendChild(el('div', x.fecha && x.dias <= 0 ? 'coment' : 'nota', det.join(' · ')));
@@ -888,7 +893,12 @@
     var txt = el('input'); txt.placeholder = 'Ej: sacar turno con la otorrino para Agus'; txt.className = 'campo';
     var sel = el('select'); sel.className = 'campo';
     ['Adultos', 'Lu', 'Martín', 'Chicos', 'Agus', 'Santi', 'Ro'].forEach(function (n) { var o = el('option', '', n); o.value = n; sel.appendChild(o); });
-    var fecha = el('input'); fecha.type = 'date'; fecha.className = 'campo';
+    var fechas = el('div', 'fechas');
+    var cDesde = el('label', 'fecha-campo', 'Desde (opcional)');
+    var desde = el('input'); desde.type = 'date'; desde.className = 'campo'; cDesde.appendChild(desde);
+    var cHasta = el('label', 'fecha-campo', 'Hasta (opcional)');
+    var fecha = el('input'); fecha.type = 'date'; fecha.className = 'campo'; cHasta.appendChild(fecha);
+    fechas.appendChild(cDesde); fechas.appendChild(cHasta);
     var err = el('div', 'coment', '');
     var b = el('button', 'btn-ok', 'Agregar');
     txt.oninput = function () { err.textContent = ''; };
@@ -896,11 +906,13 @@
       if (!txt.value.trim()) { err.textContent = 'Escribí qué hay que hacer'; return; }
       b.disabled = true;
       google.script.run.withSuccessHandler(function (d) { pintarMama(d); aviso('Pendiente agregado 📌'); })
-        .withFailureHandler(function (e) { b.disabled = false; error(e); }).agregarPendiente(K, T, txt.value, sel.value, fecha.value);
+        .withFailureHandler(function (e) { b.disabled = false; error(e); }).agregarPendiente(K, T, txt.value, sel.value, fecha.value, desde.value);
     };
     c.appendChild(txt);
-    var fila = el('div', 'fila-btn'); fila.appendChild(sel); fila.appendChild(fecha); c.appendChild(fila);
-    c.appendChild(el('div', 'nota', 'Quién lo tiene que hacer · fecha límite (opcional)'));
+    c.appendChild(el('div', 'nota', 'Quién lo tiene que hacer'));
+    c.appendChild(sel);
+    c.appendChild(fechas);
+    c.appendChild(el('div', 'nota', 'Con "desde", no aparece hasta ese día. Con "hasta", te avisa cuando se acerca.'));
     c.appendChild(err); c.appendChild(b);
     return c;
   }
@@ -990,7 +1002,7 @@
 
   function pintarMama(d) {
     ultimoMama = d;
-    completar(d, { pendientes: [], canjes: [], tareas: [], pendientes_unica: [], compras: { items: [], conteo: '' },
+    completar(d, { pendientes: [], canjes: [], tareas: [], pendientes_unica: [], pendientes_futuros: [], compras: { items: [], conteo: '' },
       especiales: [], tareasChicos: [], puntos: [] });
     app.innerHTML = '';
     app.appendChild(el('h1', '', 'Hola, ' + d.adulto + ' 👋'));
@@ -1076,6 +1088,17 @@
       ct.appendChild(fila);
     });
     if (d.tareas.length || d.pendientes_unica.length) app.appendChild(ct);
+    if (d.pendientes_futuros.length) {
+      var mas = el('details', 'card mas-adelante');
+      mas.appendChild(el('summary', '', '🗓️ Más adelante (' + d.pendientes_futuros.length + ')'));
+      d.pendientes_futuros.forEach(function (x) {
+        var f = el('div', 'tarea'); var t = el('div', 'txt');
+        t.appendChild(el('div', 'nom', x.texto));
+        t.appendChild(el('div', 'nota', 'Desde el ' + x.desde + (x.fecha ? ' hasta el ' + x.fecha : '') + ' · ' + x.quien));
+        f.appendChild(t); mas.appendChild(f);
+      });
+      app.appendChild(mas);
+    }
     if (d.compras.items.length) app.appendChild(seccionCompras(d.compras));
 
     // 3. Para cargar cosas nuevas
