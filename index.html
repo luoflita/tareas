@@ -85,7 +85,13 @@
   .p-especial-caja { border:3px solid #000; background:#ddd; padding:5px 12px; font-size:21px; font-weight:bold; }
   .p-especial { font-weight:bold; }
   .p-agenda { font-size:18px; line-height:1.35; }
-  .p-clima { font-size:18px; background:#eee; border-radius:8px; padding:4px 10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pantalla { position:relative; }
+  .p-widget-clima { position:absolute; right:22px; bottom:16px; width:230px; height:110px; border:3px solid #000; border-radius:16px;
+    background:#fff; display:flex; align-items:center; gap:6px; padding:6px 10px; }
+  .p-clima-icono { width:100px; height:92px; flex:none; }
+  .p-clima-temp { font-size:44px; font-weight:bold; line-height:1; }
+  .p-clima-mm { font-size:18px; color:#555; white-space:nowrap; }
+  .p-con-clima { margin-right:250px; }
   .p-pie { border-top:1px solid #000; padding-top:4px; font-size:17px; color:#555; }
   .p-lista { font-size:22px; line-height:1.5; }
   .p-grande { font-size:27px; column-count:2; column-gap:30px; }
@@ -306,6 +312,29 @@
     var esc = Math.min(window.innerWidth / 800, window.innerHeight / 480, 1);
     p.style.transform = 'scale(' + esc + ')';
   }
+  // Íconos del clima (dibujados, en grises)
+  var NUBE = '<path d="M30 70 q-18 0 -18 -16 q0 -16 18 -16 q4 -20 26 -20 q20 0 26 18 q18 0 18 17 q0 17 -18 17z" fill="#fff" stroke="#000" stroke-width="5" stroke-linejoin="round"/>';
+  var ICONOS = {
+    sol: '<circle cx="60" cy="50" r="20" fill="#aaa" stroke="#000" stroke-width="5"/><g stroke="#000" stroke-width="5" stroke-linecap="round"><path d="M60 12v10M60 78v10M22 50h10M88 50h10M33 23l7 7M80 70l7 7M33 77l7-7M80 30l7-7"/></g>',
+    parcial: '<circle cx="74" cy="34" r="16" fill="#aaa" stroke="#000" stroke-width="5"/><g stroke="#000" stroke-width="5" stroke-linecap="round"><path d="M74 6v8M100 34h8M94 14l-6 6"/></g><g transform="translate(-4 14)">' + NUBE + '</g>',
+    nube: '<g transform="translate(4 8)">' + NUBE + '</g>',
+    niebla: '<g stroke="#000" stroke-width="6" stroke-linecap="round"><path d="M18 34h84M28 52h72M18 70h84M34 88h50"/></g>',
+    lluvia: NUBE + '<g stroke="#555" stroke-width="5" stroke-linecap="round"><path d="M36 82l-6 14M58 82l-6 14M80 82l-6 14"/></g>',
+    nieve: NUBE + '<g fill="#555"><circle cx="34" cy="90" r="5"/><circle cx="58" cy="94" r="5"/><circle cx="82" cy="90" r="5"/></g>',
+    tormenta: NUBE + '<path d="M60 72l-12 20h12l-8 18 22-26h-12l8-12z" fill="#000"/>'
+  };
+  function widgetClima(cl) {
+    var w = el('div', 'p-widget-clima');
+    var ic = el('div', 'p-clima-icono');
+    ic.innerHTML = '<svg viewBox="0 0 120 110" width="100%" height="100%">' + (ICONOS[cl.estado.clave] || ICONOS.nube) + '</svg>';
+    w.appendChild(ic);
+    var datos = el('div', 'p-clima-datos');
+    datos.appendChild(el('div', 'p-clima-temp', cl.ahora + '°'));
+    datos.appendChild(el('div', 'p-clima-mm', '↑' + cl.max + '°  ↓' + cl.min + '°'));
+    if (cl.lluvia >= 30) datos.appendChild(el('div', 'p-clima-mm', '☂ ' + cl.lluvia + '%'));
+    w.appendChild(datos);
+    return w;
+  }
   function casilla(hecha) { return hecha ? '☑ ' : '☐ '; }
   function pintarCocina(d) {
     var forzada = (typeof params !== 'undefined' && params.get('vista')) || '';
@@ -344,18 +373,14 @@
         });
         cols.appendChild(col);
       });
-      // Arriba de las tareas: el pronóstico del día
-      if (d.clima) {
-        var cl = d.clima;
-        cuerpo.insertBefore(el('div', 'p-clima', cl.estado.icono + '  ' + cl.estado.texto + ' · ahora ' + cl.ahora + '° · máx ' + cl.max + '° / mín ' + cl.min + '°' +
-          (cl.lluvia >= 30 ? ' · lluvia ' + cl.lluvia + '%' : '') + (cl.viento >= 35 ? ' · viento ' + cl.viento + ' km/h' : '')), cuerpo.firstChild);
-      }
+      // Pronóstico: recuadro abajo a la derecha
+      if (d.clima) p.appendChild(widgetClima(d.clima));
       cuerpo.appendChild(cols);
       if (quienes.length > 1) {
         var dos = d.adultos.mama.tareas.filter(function (x) { return !x.solo; });
         if (dos.length) {
           cuerpo.appendChild(el('div', 'p-sub', 'De los dos'));
-          var cols3 = el('div', 'p-cols');
+          var cols3 = el('div', 'p-cols p-con-clima');
           var mitad = Math.ceil(dos.length / 2);
           [dos.slice(0, mitad), dos.slice(mitad)].forEach(function (parte) {
             var c3 = el('div', 'p-col');
