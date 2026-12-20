@@ -187,7 +187,6 @@
     c.appendChild(el('h2', '', '✅ Tareas de hoy'));
     var normales = d.tareas.filter(function (x) { return !x.extra; });
     var extras = d.tareas.filter(function (x) { return x.extra; });
-    if (!normales.length) c.appendChild(el('div', 'vacio', 'Hoy no hay tareas. ¡A disfrutar!'));
     if (tomada) c.appendChild(el('div', 'aviso-tomada', '👉 Estás haciendo «' + tomada.tarea + '». Cuando la termines (o la sueltes), podés elegir otra.'));
     function filaTarea(x, c) {
       var fila = el('div', 'tarea' + (x.estado === 'hecha' || x.estado === 'otro' ? ' hecha' : ''));
@@ -231,7 +230,7 @@
       c.appendChild(fila);
     }
     normales.forEach(function (x) { filaTarea(x, c); });
-    app.appendChild(c);
+    if (normales.length) app.appendChild(c);
 
     if (d.pendientes_unica.length) app.appendChild(seccionPendientes(d.pendientes_unica, pintarChico));
 
@@ -610,7 +609,6 @@
     app.appendChild(el('div', 'fecha', d.fecha));
     var c = el('div', 'card');
     c.appendChild(el('h2', '', '🧹 Tareas de hoy'));
-    if (!d.tareas.length) c.appendChild(el('div', 'vacio', 'Hoy no hay tareas anotadas.'));
     d.tareas.forEach(function (x) {
       var fila = el('div', 'tarea');
       var txt = el('div', 'txt');
@@ -632,9 +630,10 @@
       }
       c.appendChild(fila);
     });
-    app.appendChild(c);
+    if (d.tareas.length) app.appendChild(c);
 
     if (d.pendientes_unica.length) app.appendChild(seccionPendientes(d.pendientes_unica, pintarRo));
+    if (!d.tareas.length && !d.pendientes_unica.length) app.appendChild(el('div', 'card vacio', 'Hoy no hay nada anotado 🙌'));
   }
 
   // ---------- Página de mamá y papá ----------
@@ -647,8 +646,7 @@
     app.appendChild(el('h1', '', 'Hola, ' + d.adulto + ' 👋'));
 
     // 1. Lo que espera una respuesta: fotos y canjes
-    app.appendChild(el('h2', '', d.pendientes.length ? '📷 Para revisar (' + d.pendientes.length + ')' : '📷 Para revisar'));
-    if (!d.pendientes.length) app.appendChild(el('div', 'card vacio', 'No hay nada para revisar 🙌'));
+    if (d.pendientes.length) app.appendChild(el('h2', '', '📷 Para revisar (' + d.pendientes.length + ')'));
     d.pendientes.forEach(function (x) {
       var c = el('div', 'card rev');
       c.appendChild(el('h2', '', x.quien + ': ' + x.tarea));
@@ -692,7 +690,6 @@
     // 2. Sus tareas y pendientes
     var ct = el('div', 'card');
     ct.appendChild(el('h2', '', '🏠 Tus tareas de hoy'));
-    if (!d.tareas.length) ct.appendChild(el('div', 'vacio', 'Nada para hoy 🙌'));
     d.tareas.forEach(function (x) {
       var fila = el('div', 'tarea' + (x.hecha ? ' hecha' : ''));
       var txt = el('div', 'txt');
@@ -712,9 +709,9 @@
       }
       ct.appendChild(fila);
     });
-    app.appendChild(ct);
-    app.appendChild(seccionPendientes(d.pendientes_unica, pintarMama));
-    app.appendChild(seccionCompras(d.compras));
+    if (d.tareas.length) app.appendChild(ct);
+    if (d.pendientes_unica.length) app.appendChild(seccionPendientes(d.pendientes_unica, pintarMama));
+    if (d.compras.items.length) app.appendChild(seccionCompras(d.compras));
 
     // 3. Para cargar cosas nuevas
     app.appendChild(seccionEspeciales(d));
