@@ -521,6 +521,7 @@
     c.appendChild(el('h2', '', '✅ Tareas de hoy'));
     var normales = d.tareas.filter(function (x) { return !x.extra; });
     var extras = d.tareas.filter(function (x) { return x.extra; });
+    if (d.llueve) c.appendChild(el('div', 'aviso-tomada', '🌧️ Hoy llueve: las tareas de afuera quedan para otro día.'));
     if (tomada) c.appendChild(el('div', 'aviso-tomada', '👉 Estás haciendo «' + tomada.tarea + '». Cuando la termines (o la sueltes), podés elegir otra.'));
     function filaTarea(x, c) {
       var fila = el('div', 'tarea' + (x.estado === 'hecha' || x.estado === 'otro' ? ' hecha' : ''));
@@ -948,6 +949,7 @@
     app.appendChild(el('div', 'fecha', d.fecha));
     var c = el('div', 'card');
     c.appendChild(el('h2', '', '🧹 Tareas de hoy'));
+    if (d.llueve) c.appendChild(el('div', 'aviso-tomada', '🌧️ Hoy llueve: lo de afuera queda para otro día.'));
     d.tareas.forEach(function (x) {
       var fila = el('div', 'tarea');
       var txt = el('div', 'txt');
