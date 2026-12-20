@@ -60,6 +60,12 @@
   .canje:first-of-type { border-top:none; }
   .especial { background:#fff4d6; border:2px solid var(--amarillo); border-radius:16px; padding:10px; margin:6px 0; }
   .pts.sube { background:#ffe1cc; color:#b4400a; }
+  /* Barrita arriba mientras se guarda o se cargan datos */
+  body.esperando::before { content:''; position:fixed; top:0; left:0; right:0; height:5px; z-index:10;
+    background:linear-gradient(90deg, var(--azul) 0%, var(--amarillo) 50%, var(--azul) 100%); background-size:200% 100%;
+    animation:esperando 1s linear infinite; }
+  body.esperando button { cursor:progress; }
+  @keyframes esperando { from { background-position:200% 0; } to { background-position:0 0; } }
   .aviso-tomada { background:#eef3ff; border-radius:12px; padding:10px 12px; margin-bottom:8px; font-size:15px; }
   .col-btn { display:flex; flex-direction:column; gap:6px; align-items:stretch; }
   .btn-soltar { background:transparent; color:var(--suave); font-size:14px; padding:4px 8px; }
@@ -86,10 +92,17 @@
   var TIPO = { agus: 'chico', santi: 'chico', mama: 'adulto', papa: 'adulto', ro: 'ro' }[K] || '';
 
   // Imita google.script.run, pero llamando a la puerta de datos de Apps Script
+  var enCurso = 0;
+  function esperando(n) {
+    enCurso += n;
+    document.body.classList.toggle('esperando', enCurso > 0);
+  }
   function llamarApi(accion, args) {
+    esperando(1);
     return fetch(API, { method: 'POST', body: JSON.stringify({ accion: accion, args: args }) })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (j.error) throw new Error(j.error); return j.ok; });
+      .then(function (j) { esperando(-1); if (j.error) throw new Error(j.error); return j.ok; },
+            function (e) { esperando(-1); throw e; });
   }
   function corredor(h) {
     return new Proxy({}, { get: function (o, nombre) {
