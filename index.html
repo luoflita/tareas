@@ -85,6 +85,7 @@
   .p-especial-caja { border:3px solid #000; background:#ddd; padding:5px 12px; font-size:21px; font-weight:bold; }
   .p-especial { font-weight:bold; }
   .p-agenda { font-size:18px; line-height:1.35; }
+  .p-clima { font-size:18px; background:#eee; border-radius:8px; padding:4px 10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .p-pie { border-top:1px solid #000; padding-top:4px; font-size:17px; color:#555; }
   .p-lista { font-size:22px; line-height:1.5; }
   .p-grande { font-size:27px; column-count:2; column-gap:30px; }
@@ -238,6 +239,12 @@
         });
         cols.appendChild(col);
       });
+      // Arriba de las tareas: el pronóstico del día
+      if (d.clima) {
+        var cl = d.clima;
+        cuerpo.insertBefore(el('div', 'p-clima', cl.estado.icono + '  ' + cl.estado.texto + ' · ahora ' + cl.ahora + '° · máx ' + cl.max + '° / mín ' + cl.min + '°' +
+          (cl.lluvia >= 30 ? ' · lluvia ' + cl.lluvia + '%' : '') + (cl.viento >= 35 ? ' · viento ' + cl.viento + ' km/h' : '')), cuerpo.firstChild);
+      }
       cuerpo.appendChild(cols);
       if (quienes.length > 1) {
         var dos = d.adultos.mama.tareas.filter(function (x) { return !x.solo; });
@@ -251,6 +258,13 @@
             cols3.appendChild(c3);
           });
           cuerpo.appendChild(cols3);
+        }
+        if (d.agenda.length) {
+          var ag2 = el('div', 'p-agenda');
+          ag2.appendChild(el('div', 'p-sub', 'Próximamente'));
+          d.agenda.slice(0, 3).forEach(function (x) { ag2.appendChild(el('div', '', x.cuando + ' · ' + x.titulo.replace('🎉 ', ''))); });
+          ag2.style.marginTop = '14px';
+          cols.lastChild.appendChild(ag2); // en la columna de Martín, que suele tener menos
         }
       }
     } else if (vista === 'agus' || vista === 'santi') {
