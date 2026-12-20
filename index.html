@@ -60,6 +60,7 @@
   .canje:first-of-type { border-top:none; }
   .especial { background:#fff4d6; border:2px solid var(--amarillo); border-radius:16px; padding:10px; margin:6px 0; }
   .pts.sube { background:#ffe1cc; color:#b4400a; }
+  .aviso-tomada { background:#eef3ff; border-radius:12px; padding:10px 12px; margin-bottom:8px; font-size:15px; }
   .col-btn { display:flex; flex-direction:column; gap:6px; align-items:stretch; }
   .btn-soltar { background:transparent; color:var(--suave); font-size:14px; padding:4px 8px; }
   .mia { background:#eef3ff; border-radius:14px; padding-left:8px; padding-right:8px; }
@@ -130,8 +131,10 @@
     google.script.run.withSuccessHandler(pintarChico).withFailureHandler(error).datosChico(K, T);
   }
 
+  var tomada = null; // la tarea que agarró (solo puede tener una por vez)
   function pintarChico(d) {
     ultimoDato = d;
+    tomada = d.tareas.filter(function (x) { return x.estado === 'tomada'; })[0] || null;
     app.innerHTML = '';
     app.appendChild(el('h1', '', '¡Hola, ' + d.nombre + '! 👋'));
     app.appendChild(el('div', 'fecha', d.fecha));
@@ -157,7 +160,7 @@
     // Si vino desde el widget tocando una tarea, la mostramos primero
     if (TAREA) {
       var elegida = d.tareas.filter(function (x) { return x.tarea === TAREA; })[0];
-      if (elegida && ['pendiente', 'revisar', 'tomada'].indexOf(elegida.estado) >= 0) {
+      if (elegida && ['pendiente', 'revisar', 'tomada'].indexOf(elegida.estado) >= 0 && (!tomada || elegida === tomada)) {
         var dest = el('div', 'card destacada');
         var libre = elegida.estado === 'pendiente' && !elegida.personal;
         dest.appendChild(el('h2', '', libre ? '¿La hacés vos?' : '¿Terminaste?'));
@@ -172,6 +175,7 @@
     var normales = d.tareas.filter(function (x) { return !x.extra; });
     var extras = d.tareas.filter(function (x) { return x.extra; });
     if (!normales.length) c.appendChild(el('div', 'vacio', 'Hoy no hay tareas. ¡A disfrutar!'));
+    if (tomada) c.appendChild(el('div', 'aviso-tomada', '👉 Estás haciendo «' + tomada.tarea + '». Cuando la termines (o la sueltes), podés elegir otra.'));
     function filaTarea(x, c) {
       var fila = el('div', 'tarea' + (x.estado === 'hecha' || x.estado === 'otro' ? ' hecha' : ''));
       var txt = el('div', 'txt');
@@ -184,7 +188,9 @@
       if (x.bonus && x.estado === 'pendiente') {
         txt.appendChild(el('div', 'nota', '🔥 Hace mucho que no se hace: vale ' + x.bonus + ' puntos más'));
       }
-      if (x.estado === 'pendiente' && !x.personal) {
+      if (tomada && x !== tomada && ['pendiente', 'revisar'].indexOf(x.estado) >= 0) {
+        // Ya tiene una agarrada: las demás se ven, pero sin botones
+      } else if (x.estado === 'pendiente' && !x.personal) {
         fila.appendChild(botonTomar(x, 'btn-foto', '🙋 La hago yo'));
       } else if (x.estado === 'pendiente' || x.estado === 'revisar' || x.estado === 'tomada') {
         var col = el('div', 'col-btn');
