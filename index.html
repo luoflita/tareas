@@ -146,6 +146,8 @@
 
   var tomada = null; // la tarea que agarró (solo puede tener una por vez)
   function pintarChico(d) {
+    completar(d, { tareas: [], pendientes_unica: [] });
+    completar(d.puntos, { disponible: d.puntos.saldo || 0, pedidos: [], semana: 0, record: 100 });
     ultimoDato = d;
     tomada = d.tareas.filter(function (x) { return x.estado === 'tomada'; })[0] || null;
     app.innerHTML = '';
@@ -604,6 +606,7 @@
   }
 
   function pintarRo(d) {
+    completar(d, { tareas: [], pendientes_unica: [] });
     app.innerHTML = '';
     app.appendChild(el('h1', '', '¡Hola, Ro! 👋'));
     app.appendChild(el('div', 'fecha', d.fecha));
@@ -641,7 +644,15 @@
     google.script.run.withSuccessHandler(pintarMama).withFailureHandler(error).datosMama(K, T);
   }
 
+  // Si la página es más nueva que Apps Script, algún dato puede faltar: se completa vacío
+  function completar(d, campos) {
+    Object.keys(campos).forEach(function (k) { if (d[k] === undefined || d[k] === null) d[k] = campos[k]; });
+    return d;
+  }
+
   function pintarMama(d) {
+    completar(d, { pendientes: [], canjes: [], tareas: [], pendientes_unica: [], compras: { items: [], conteo: '' },
+      especiales: [], tareasChicos: [], puntos: [] });
     app.innerHTML = '';
     app.appendChild(el('h1', '', 'Hola, ' + d.adulto + ' 👋'));
 
