@@ -620,44 +620,9 @@
     app.innerHTML = '';
     app.appendChild(el('h1', '', 'Hola, ' + d.adulto + ' 👋'));
 
-    var ct = el('div', 'card');
-    ct.appendChild(el('h2', '', '🏠 Tus tareas de hoy'));
-    if (!d.tareas.length) ct.appendChild(el('div', 'vacio', 'Nada para hoy 🙌'));
-    d.tareas.forEach(function (x) {
-      var fila = el('div', 'tarea' + (x.hecha ? ' hecha' : ''));
-      var txt = el('div', 'txt');
-      txt.appendChild(el('div', 'nom', x.tarea));
-      if (x.nota) txt.appendChild(el('div', 'nota', x.nota));
-      if (!x.solo) txt.appendChild(el('div', 'nota', 'De los dos'));
-      fila.appendChild(txt);
-      if (x.hecha) {
-        fila.appendChild(el('span', 'estado e-hecha', '✔ ' + (x.quien === d.adulto ? 'Hecha' : 'La hizo ' + x.quien)));
-      } else {
-        var b = el('button', 'btn-ok', '✔ Hecha');
-        b.onclick = function () {
-          b.disabled = true;
-          google.script.run.withSuccessHandler(pintarMama).withFailureHandler(error).marcarAdulto(K, T, x.tarea);
-        };
-        fila.appendChild(b);
-      }
-      ct.appendChild(fila);
-    });
-    app.appendChild(ct);
-    app.appendChild(seccionEspeciales(d));
-    if (d.canjes.length) app.appendChild(seccionCanjesAdulto(d.canjes));
-    app.appendChild(seccionPendientes(d.pendientes_unica, pintarMama));
-    app.appendChild(formAgregarPendiente());
-    app.appendChild(el('h2', '', '📷 Para revisar'));
-    var p = el('div', 'card');
-    p.appendChild(el('h2', '', '⭐ Puntos'));
-    d.puntos.forEach(function (x) {
-      p.appendChild(el('div', '', x.nombre + ': ' + x.saldo + ' para usar' + (x.enEspera ? ' · ' + x.enEspera + ' esperando OK' : '')));
-    });
-    app.appendChild(p);
-
-    if (!d.pendientes.length) {
-      app.appendChild(el('div', 'card vacio', 'No hay nada para revisar 🙌'));
-    }
+    // 1. Lo que espera una respuesta: fotos y canjes
+    app.appendChild(el('h2', '', d.pendientes.length ? '📷 Para revisar (' + d.pendientes.length + ')' : '📷 Para revisar'));
+    if (!d.pendientes.length) app.appendChild(el('div', 'card vacio', 'No hay nada para revisar 🙌'));
     d.pendientes.forEach(function (x) {
       var c = el('div', 'card rev');
       c.appendChild(el('h2', '', x.quien + ': ' + x.tarea));
@@ -696,7 +661,46 @@
       fb.appendChild(ok); fb.appendChild(rv); c.appendChild(fb);
       app.appendChild(c);
     });
+    if (d.canjes.length) app.appendChild(seccionCanjesAdulto(d.canjes));
+
+    // 2. Sus tareas y pendientes
+    var ct = el('div', 'card');
+    ct.appendChild(el('h2', '', '🏠 Tus tareas de hoy'));
+    if (!d.tareas.length) ct.appendChild(el('div', 'vacio', 'Nada para hoy 🙌'));
+    d.tareas.forEach(function (x) {
+      var fila = el('div', 'tarea' + (x.hecha ? ' hecha' : ''));
+      var txt = el('div', 'txt');
+      txt.appendChild(el('div', 'nom', x.tarea));
+      if (x.nota) txt.appendChild(el('div', 'nota', x.nota));
+      if (!x.solo) txt.appendChild(el('div', 'nota', 'De los dos'));
+      fila.appendChild(txt);
+      if (x.hecha) {
+        fila.appendChild(el('span', 'estado e-hecha', '✔ ' + (x.quien === d.adulto ? 'Hecha' : 'La hizo ' + x.quien)));
+      } else {
+        var b = el('button', 'btn-ok', '✔ Hecha');
+        b.onclick = function () {
+          b.disabled = true;
+          google.script.run.withSuccessHandler(pintarMama).withFailureHandler(error).marcarAdulto(K, T, x.tarea);
+        };
+        fila.appendChild(b);
+      }
+      ct.appendChild(fila);
+    });
+    app.appendChild(ct);
+    app.appendChild(seccionPendientes(d.pendientes_unica, pintarMama));
+
+    // 3. Para cargar cosas nuevas
+    app.appendChild(seccionEspeciales(d));
+    app.appendChild(formAgregarPendiente());
+
+    var p = el('div', 'card');
+    p.appendChild(el('h2', '', '⭐ Puntos'));
+    d.puntos.forEach(function (x) {
+      p.appendChild(el('div', '', x.nombre + ': ' + x.saldo + ' para usar' + (x.enEspera ? ' · ' + x.enEspera + ' esperando OK' : '')));
+    });
+    app.appendChild(p);
   }
+
 
   if (TIPO === 'adulto') { cargarMama(); } else if (TIPO === 'ro') { cargarRo(); setInterval(cargarRo, 10 * 60 * 1000); } else if (TIPO === 'chico') {
     cargarChico();
