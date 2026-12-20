@@ -140,6 +140,31 @@
   }
   function error(e) { aviso('Ups: ' + (e && e.message ? e.message : e), 5000); }
 
+  // ---------- Respuesta inmediata ----------
+  // La página cambia al instante y guarda por detrás. Cuando el servidor contesta,
+  // se vuelve a dibujar con los datos reales (si no quedan otros guardados en curso).
+  var ultimoMama = null, ultimoRo = null, optEnCurso = 0;
+  function pintarSegun(d) {
+    if (TIPO === 'adulto') pintarMama(d); else if (TIPO === 'ro') pintarRo(d); else pintarChico(d);
+  }
+  function repintar() { pintarSegun(TIPO === 'adulto' ? ultimoMama : TIPO === 'ro' ? ultimoRo : ultimoDato); }
+  function recargar() { if (TIPO === 'adulto') cargarMama(); else if (TIPO === 'ro') cargarRo(); else cargarChico(); }
+  function optimista(cambio, llamar, msg) {
+    cambio(); repintar(); if (msg) aviso(msg);
+    optEnCurso++;
+    llamar(function (nuevo) {
+      optEnCurso--;
+      if (optEnCurso === 0 && nuevo) pintarSegun(nuevo);
+    }, function (e) {
+      optEnCurso--;
+      error(e); recargar();
+    });
+  }
+  function quitarDe(lista, cond) {
+    for (var i = lista.length - 1; i >= 0; i--) if (cond(lista[i])) lista.splice(i, 1);
+  }
+  var fotoCache = {}, conteoCache = {};
+
   // ---------- Página del chico ----------
   function cargarChico() {
     google.script.run.withSuccessHandler(pintarChico).withFailureHandler(error).datosChico(K, T);
@@ -213,9 +238,9 @@
         if (x.estado === 'tomada') {
           var s = el('button', 'btn-soltar', 'Soltar');
           s.onclick = function () {
-            s.disabled = true;
-            google.script.run.withSuccessHandler(function (d) { pintarChico(d); aviso('La dejaste libre'); })
-              .withFailureHandler(error).soltarTarea(K, T, x.tarea);
+            optimista(function () { x.estado = 'pendiente'; }, function (ok, err) {
+              google.script.run.withSuccessHandler(ok).withFailureHandler(err).soltarTarea(K, T, x.tarea);
+            }, 'La dejaste libre');
           };
           col.appendChild(s);
         }
@@ -330,9 +355,9 @@
         fila.appendChild(txt);
         var b = el('button', 'btn-ok', '✔ Comprado');
         b.onclick = function () {
-          b.disabled = true; fila.classList.add('hecha');
-          google.script.run.withSuccessHandler(pintarMama).withFailureHandler(function (e) { b.disabled = false; fila.classList.remove('hecha'); error(e); })
-            .marcarComprado(K, T, [x.producto]);
+          optimista(function () { quitarDe(c0.items, function (y) { return y === x; }); }, function (ok, err) {
+            google.script.run.withSuccessHandler(ok).withFailureHandler(err).marcarComprado(K, T, [x.producto]);
+          });
         };
         fila.appendChild(b);
         c.appendChild(fila);
@@ -341,10 +366,10 @@
     var todo = el('button', 'btn-rev', 'Compré todo');
     todo.onclick = function () {
       if (!confirm('¿Marcar los ' + c0.items.length + ' productos como comprados?')) return;
-      todo.disabled = true;
-      google.script.run.withSuccessHandler(function (d) { pintarMama(d); aviso('¡Despensa al día! 🛒'); })
-        .withFailureHandler(function (e) { todo.disabled = false; error(e); })
-        .marcarComprado(K, T, c0.items.map(function (x) { return x.producto; }));
+      var nombres = c0.items.map(function (x) { return x.producto; });
+      optimista(function () { c0.items.length = 0; }, function (ok, err) {
+        google.script.run.withSuccessHandler(ok).withFailureHandler(err).marcarComprado(K, T, nombres);
+      }, '¡Despensa al día! 🛒');
     };
     c.appendChild(todo);
     return c;
@@ -363,8 +388,9 @@
       fila.appendChild(txt);
       var q = el('button', 'btn-soltar', 'Quitar');
       q.onclick = function () {
-        q.disabled = true;
-        google.script.run.withSuccessHandler(pintarMama).withFailureHandler(error).quitarEspecial(K, T, e.id);
+        optimista(function () { quitarDe(d.especiales, function (y) { return y === e; }); }, function (ok, err) {
+          google.script.run.withSuccessHandler(ok).withFailureHandler(err).quitarEspecial(K, T, e.id);
+        });
       };
       fila.appendChild(q);
       c.appendChild(fila);
@@ -416,8 +442,9 @@
       fila.appendChild(txt);
       var b = el('button', 'btn-soltar', 'Cancelar');
       b.onclick = function () {
-        b.disabled = true;
-        google.script.run.withSuccessHandler(pintarChico).withFailureHandler(error).cancelarCanje(K, T, x.id);
+        optimista(function () { quitarDe(p.pedidos, function (y) { return y === x; }); p.disponible += x.pide; }, function (ok, err) {
+          google.script.run.withSuccessHandler(ok).withFailureHandler(err).cancelarCanje(K, T, x.id);
+        });
       };
       fila.appendChild(b);
       c.appendChild(fila);
@@ -474,16 +501,15 @@
       ok.onclick = function () {
         var m = min ? Number(min.value) : x.pide;
         if (min && !(m > 0)) { err.textContent = 'Poné los minutos de impresión'; return; }
-        ok.disabled = true;
-        google.script.run.withSuccessHandler(function (d) {
-          pintarMama(d);
-          aviso(x.tipo === 'Tablet' ? 'Aprobado. Acordate de darle el tiempo en Family Link 📱' : 'Aprobado 🖨️');
-        }).withFailureHandler(function (e) { ok.disabled = false; error(e); }).resolverCanje(K, T, x.id, true, m);
+        optimista(function () { quitarDe(lista, function (y) { return y === x; }); }, function (ok2, err) {
+          google.script.run.withSuccessHandler(ok2).withFailureHandler(err).resolverCanje(K, T, x.id, true, m);
+        }, x.tipo === 'Tablet' ? 'Aprobado. Acordate de darle el tiempo en Family Link 📱' : 'Aprobado 🖨️');
       };
       var no = el('button', 'btn-rev', 'No');
       no.onclick = function () {
-        no.disabled = true;
-        google.script.run.withSuccessHandler(pintarMama).withFailureHandler(error).resolverCanje(K, T, x.id, false, 0);
+        optimista(function () { quitarDe(lista, function (y) { return y === x; }); }, function (ok2, err) {
+          google.script.run.withSuccessHandler(ok2).withFailureHandler(err).resolverCanje(K, T, x.id, false, 0);
+        });
       };
       fb.appendChild(ok); fb.appendChild(no);
       bloque.appendChild(err); bloque.appendChild(fb);
@@ -496,15 +522,17 @@
   function botonTomar(x, clase, texto) {
     var b = el('button', clase, texto);
     b.onclick = function () {
-      b.disabled = true;
-      google.script.run
-        .withSuccessHandler(function (d) {
-          pintarChico(d);
-          // La lista de compras no lleva foto: se abre directo el conteo
-          if (x.tarea === TAREA_COMPRAS) { TAREA = ''; abrirConteo(); }
-          else aviso('¡Es tuya! Cuando termines, mandá la foto 📷');
-        })
-        .withFailureHandler(function (e) { error(e); cargarChico(); }).tomarTarea(K, T, x.tarea);
+      if (x.tarea === TAREA_COMPRAS) {
+        // La lista de compras no lleva foto: se abre directo el conteo
+        x.estado = 'tomada'; TAREA = '';
+        google.script.run.withSuccessHandler(function (d) { ultimoDato = d; }).withFailureHandler(function (e) { error(e); cargarChico(); })
+          .tomarTarea(K, T, x.tarea);
+        abrirConteo();
+        return;
+      }
+      optimista(function () { x.estado = 'tomada'; }, function (ok, err) {
+        google.script.run.withSuccessHandler(ok).withFailureHandler(err).tomarTarea(K, T, x.tarea);
+      }, '¡Es tuya! Cuando termines, mandá la foto 📷');
     };
     return b;
   }
@@ -537,9 +565,9 @@
       fila.appendChild(txt);
       var b = el('button', 'btn-ok', '✔ Listo');
       b.onclick = function () {
-        b.disabled = true;
-        google.script.run.withSuccessHandler(function (d) { alMarcar(d); aviso('¡Uno menos! ✔'); })
-          .withFailureHandler(error).marcarPendiente(K, T, x.fila, x.texto);
+        optimista(function () { quitarDe(lista, function (y) { return y === x; }); }, function (ok, err) {
+          google.script.run.withSuccessHandler(ok).withFailureHandler(err).marcarPendiente(K, T, x.fila, x.texto);
+        }, '¡Uno menos! ✔');
       };
       fila.appendChild(b);
       c.appendChild(fila);
@@ -607,6 +635,7 @@
   }
 
   function pintarRo(d) {
+    ultimoRo = d;
     completar(d, { tareas: [], pendientes_unica: [] });
     app.innerHTML = '';
     app.appendChild(el('h1', '', '¡Hola, Ro! 👋'));
@@ -625,9 +654,9 @@
         } else {
           var b = el('button', 'btn-ok', '✔ Hecha');
           b.onclick = function () {
-            b.disabled = true;
-            google.script.run.withSuccessHandler(function (d) { pintarRo(d); aviso('¡Gracias, Ro!'); })
-              .withFailureHandler(error).marcarRo(K, T, x.tarea);
+            optimista(function () { x.hecha = true; }, function (ok, err) {
+              google.script.run.withSuccessHandler(ok).withFailureHandler(err).marcarRo(K, T, x.tarea);
+            }, '¡Gracias, Ro!');
           };
           fila.appendChild(b);
         }
@@ -652,6 +681,7 @@
   }
 
   function pintarMama(d) {
+    ultimoMama = d;
     completar(d, { pendientes: [], canjes: [], tareas: [], pendientes_unica: [], compras: { items: [], conteo: '' },
       especiales: [], tareasChicos: [], puntos: [] });
     app.innerHTML = '';
@@ -666,7 +696,8 @@
       if (x.conteo) {
         var lista = el('div', 'lista-compra', 'Cargando lo que contó…');
         c.appendChild(lista);
-        google.script.run.withSuccessHandler(function (res) {
+        var mostrarConteo = function (res) {
+          conteoCache[x.id] = res;
           lista.textContent = '';
           if (!res) return;
           lista.appendChild(el('div', 'nota', 'Contó ' + res.contados + ' productos. Habría que comprar:'));
@@ -674,25 +705,28 @@
           res.comprar.forEach(function (p) {
             lista.appendChild(el('div', '', '• ' + p.producto + ': ' + p.cantidad + ' ' + p.unidad + '  (hay ' + mostrar(p.hay) + ')'));
           });
-        }).withFailureHandler(error).resumenConteo(K, T, x.id);
+        };
+        if (conteoCache[x.id] !== undefined) mostrarConteo(conteoCache[x.id]);
+        else google.script.run.withSuccessHandler(mostrarConteo).withFailureHandler(error).resumenConteo(K, T, x.id);
       } else {
         var img = el('img'); img.alt = 'Cargando foto…'; c.appendChild(img);
-        google.script.run.withSuccessHandler(function (src) { if (src) img.src = src; }).fotoDe(K, T, x.id);
+        if (fotoCache[x.id]) img.src = fotoCache[x.id];
+        else google.script.run.withSuccessHandler(function (src) { if (src) { fotoCache[x.id] = src; img.src = src; } }).fotoDe(K, T, x.id);
       }
       var fb = el('div', 'fila-btn');
       var ok = el('button', 'btn-ok', '✅ Aprobar');
       ok.onclick = function () {
-        ok.disabled = true;
-        google.script.run.withSuccessHandler(function (d) { pintarMama(d); aviso('Aprobada ⭐'); })
-          .withFailureHandler(error).resolver(K, T, x.id, 'aprobar', '');
+        optimista(function () { quitarDe(d.pendientes, function (y) { return y === x; }); }, function (ok2, err) {
+          google.script.run.withSuccessHandler(ok2).withFailureHandler(err).resolver(K, T, x.id, 'aprobar', '');
+        }, 'Aprobada ⭐');
       };
       var rv = el('button', 'btn-rev', '🔁 Pedir revisión');
       rv.onclick = function () {
         var com = prompt('¿Qué le falta? (lo va a ver en su pantalla)', '');
         if (com === null) return;
-        rv.disabled = true;
-        google.script.run.withSuccessHandler(function (d) { pintarMama(d); aviso('Le pediste que la revise'); })
-          .withFailureHandler(error).resolver(K, T, x.id, 'revisar', com);
+        optimista(function () { quitarDe(d.pendientes, function (y) { return y === x; }); }, function (ok2, err) {
+          google.script.run.withSuccessHandler(ok2).withFailureHandler(err).resolver(K, T, x.id, 'revisar', com);
+        }, 'Le pediste que la revise');
       };
       fb.appendChild(ok); fb.appendChild(rv); c.appendChild(fb);
       app.appendChild(c);
@@ -721,9 +755,10 @@
         }
         var b = el('button', 'btn-ok', '✔ Hecha');
         b.onclick = function () {
-          b.disabled = true;
-          google.script.run.withSuccessHandler(pintarMama).withFailureHandler(function (e) { b.disabled = false; error(e); })
-            .marcarAdulto(K, T, x.tarea, monto ? monto.value : '');
+          var valor = monto ? monto.value : '';
+          optimista(function () { x.hecha = true; x.quien = d.adulto; x.monto = valor.replace(/[^\d.,]/g, ''); }, function (ok, err) {
+            google.script.run.withSuccessHandler(ok).withFailureHandler(err).marcarAdulto(K, T, x.tarea, valor);
+          });
         };
         col.appendChild(b);
         fila.appendChild(col);
