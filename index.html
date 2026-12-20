@@ -857,10 +857,10 @@
   }
 
   // ---------- Pendientes de única vez (para todos) ----------
-  function seccionPendientes(lista, alMarcar) {
-    var c = el('div', 'card');
-    c.appendChild(el('h2', '', '📌 Pendientes'));
-    if (!lista.length) { c.appendChild(el('div', 'vacio', 'No hay pendientes 🙌')); return c; }
+  function seccionPendientes(lista, alMarcar, enCard) {
+    var c = enCard || el('div', 'card');
+    if (!enCard) c.appendChild(el('h2', '', '📌 Pendientes'));
+    if (!lista.length) { if (enCard) return c; c.appendChild(el('div', 'vacio', 'No hay pendientes 🙌')); return c; }
     lista.forEach(function (x) {
       var fila = el('div', 'tarea');
       var txt = el('div', 'txt');
@@ -1043,7 +1043,9 @@
 
     // 2. Sus tareas y pendientes
     var ct = el('div', 'card');
-    ct.appendChild(el('h2', '', '🏠 Tus tareas de hoy'));
+    ct.appendChild(el('h2', '', '📌 Pendientes'));
+    // Primero los de única vez (tienen fecha), después las tareas que se repiten
+    seccionPendientes(d.pendientes_unica, pintarMama, ct);
     d.tareas.forEach(function (x) {
       var fila = el('div', 'tarea' + (x.hecha ? ' hecha' : ''));
       var txt = el('div', 'txt');
@@ -1073,8 +1075,7 @@
       }
       ct.appendChild(fila);
     });
-    if (d.tareas.length) app.appendChild(ct);
-    if (d.pendientes_unica.length) app.appendChild(seccionPendientes(d.pendientes_unica, pintarMama));
+    if (d.tareas.length || d.pendientes_unica.length) app.appendChild(ct);
     if (d.compras.items.length) app.appendChild(seccionCompras(d.compras));
 
     // 3. Para cargar cosas nuevas
