@@ -310,6 +310,44 @@
     actualizarFaltan();
   }
 
+  // ---------- Lista de compras (adultos) ----------
+  function seccionCompras(c0) {
+    var c = el('div', 'card');
+    c.appendChild(el('h2', '', '🛒 Lista de compras' + (c0.items.length ? ' (' + c0.items.length + ')' : '')));
+    if (c0.conteo) c.appendChild(el('div', 'nota', 'Según el último conteo (' + c0.conteo + ')'));
+    if (!c0.items.length) { c.appendChild(el('div', 'vacio', 'No falta nada 🙌')); return c; }
+    var lugares = [];
+    c0.items.forEach(function (x) { if (lugares.indexOf(x.lugar) < 0) lugares.push(x.lugar); });
+    lugares.forEach(function (lugar) {
+      c.appendChild(el('div', 'sub', lugar));
+      c0.items.filter(function (x) { return x.lugar === lugar; }).forEach(function (x) {
+        var fila = el('div', 'tarea');
+        var txt = el('div', 'txt');
+        txt.appendChild(el('div', 'nom', x.producto));
+        txt.appendChild(el('div', 'nota', x.cantidad + ' ' + x.unidad));
+        fila.appendChild(txt);
+        var b = el('button', 'btn-ok', '✔ Comprado');
+        b.onclick = function () {
+          b.disabled = true; fila.classList.add('hecha');
+          google.script.run.withSuccessHandler(pintarMama).withFailureHandler(function (e) { b.disabled = false; fila.classList.remove('hecha'); error(e); })
+            .marcarComprado(K, T, [x.producto]);
+        };
+        fila.appendChild(b);
+        c.appendChild(fila);
+      });
+    });
+    var todo = el('button', 'btn-rev', 'Compré todo');
+    todo.onclick = function () {
+      if (!confirm('¿Marcar los ' + c0.items.length + ' productos como comprados?')) return;
+      todo.disabled = true;
+      google.script.run.withSuccessHandler(function (d) { pintarMama(d); aviso('¡Despensa al día! 🛒'); })
+        .withFailureHandler(function (e) { todo.disabled = false; error(e); })
+        .marcarComprado(K, T, c0.items.map(function (x) { return x.producto; }));
+    };
+    c.appendChild(todo);
+    return c;
+  }
+
   // ---------- Tareas especiales (las ponen Lu o Martín) ----------
   function seccionEspeciales(d) {
     var c = el('div', 'card');
@@ -676,6 +714,7 @@
     });
     app.appendChild(ct);
     app.appendChild(seccionPendientes(d.pendientes_unica, pintarMama));
+    app.appendChild(seccionCompras(d.compras));
 
     // 3. Para cargar cosas nuevas
     app.appendChild(seccionEspeciales(d));
