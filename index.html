@@ -113,6 +113,14 @@
   .fecha-campo { flex:1; font-size:13px; color:#777; display:flex; flex-direction:column; gap:2px; }
   .mas-adelante summary { font-weight:700; font-size:17px; cursor:pointer; }
   .mas-adelante .tarea:first-of-type { margin-top:8px; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0 4px; }
+  .tab { padding:6px 12px; border-radius:99px; background:#f3ece2; font-size:15px; }
+  .tab.on { background:var(--tinta); color:#fff; }
+  .btn-mini { padding:6px 10px; font-size:14px; background:#f3ece2; color:var(--tinta); white-space:nowrap; }
+  .ver-todas { margin-top:10px; }
+  .todos h3 { margin:14px 0 2px; font-size:16px; }
+  .caja-pausa { background:#f7f2ea; border-radius:12px; padding:10px; margin-bottom:8px; }
+  .caja-pausa .fila-btn { margin-top:6px; }
   .aviso-tomada { background:#eef3ff; border-radius:12px; padding:10px 12px; margin-bottom:8px; font-size:15px; }
   .monto { width:130px; margin:0; padding:8px 10px; text-align:right; }
   .col-btn { display:flex; flex-direction:column; gap:6px; align-items:stretch; }
@@ -414,7 +422,7 @@
       izq.appendChild(res);
       var l2 = el('div', 'p-lista');
       ch.tareas.filter(function (x) { return !x.extra; }).forEach(function (x) {
-        var hecha = ['enviada', 'hecha', 'otro'].indexOf(x.estado) >= 0;
+        var hecha = ['enviada', 'hecha', 'otro', 'rechazada'].indexOf(x.estado) >= 0;
         var txt = (x.estado === 'tomada' ? '▶ ' : casilla(hecha)) + x.tarea + '  +' + x.puntos;
         l2.appendChild(el('div', hecha ? 'p-hecha' : (x.especial ? 'p-especial' : ''), txt));
       });
@@ -528,11 +536,12 @@
     if (d.llueve) c.appendChild(el('div', 'aviso-tomada', '🌧️ Hoy llueve: las tareas de afuera quedan para otro día.'));
     if (tomada) c.appendChild(el('div', 'aviso-tomada', '👉 Estás haciendo «' + tomada.tarea + '». Cuando la termines (o la sueltes), podés elegir otra.'));
     function filaTarea(x, c) {
-      var fila = el('div', 'tarea' + (x.estado === 'hecha' || x.estado === 'otro' ? ' hecha' : ''));
+      var fila = el('div', 'tarea' + (x.estado === 'hecha' || x.estado === 'otro' || x.estado === 'rechazada' ? ' hecha' : ''));
       var txt = el('div', 'txt');
       txt.appendChild(el('div', 'nom', x.tarea));
       if (x.nota) txt.appendChild(el('div', 'nota', x.nota));
       if (x.estado === 'revisar') txt.appendChild(el('div', 'coment', '🔁 ' + (x.comentario || 'Revisala de nuevo')));
+      if (x.estado === 'rechazada' && x.comentario && x.comentario !== 'No cuenta') txt.appendChild(el('div', 'nota', '💬 ' + x.comentario));
       fila.appendChild(txt);
       fila.appendChild(el('span', 'pts' + (x.bonus ? ' sube' : ''), (x.bonus ? '🔥 ' : '') + '+' + x.puntos));
       if (x.especial) fila.classList.add('especial');
@@ -562,6 +571,8 @@
         fila.appendChild(el('span', 'estado e-enviada', '⏳ Esperando OK'));
       } else if (x.estado === 'hecha') {
         fila.appendChild(el('span', 'estado e-hecha', '🎉 ¡Hecha!'));
+      } else if (x.estado === 'rechazada') {
+        fila.appendChild(el('span', 'estado e-otro', '✖ No contó'));
       } else {
         fila.appendChild(el('span', 'estado e-otro', 'La hizo ' + x.quien));
       }
@@ -887,6 +898,116 @@
     return c;
   }
 
+  // ---------- Tareas de todos (para ver y pausar) ----------
+  var todos = { abierto: false, datos: null, persona: 'Agus', verTodas: false, filtro: '', pausando: null, cuerpo: null };
+  var ESTADOS = { pendiente: '', tomada: '▶ La está haciendo', ocupada: '▶ La está haciendo', enviada: '⏳ Esperando OK',
+    hecha: '✔ Hecha', revisar: '🔁 Para revisar', rechazada: '✖ No contó', otro: '✔ La hizo' };
+  function seccionTodos() {
+    var c = el('details', 'card mas-adelante todos');
+    if (todos.abierto) c.open = true;
+    c.appendChild(el('summary', '', '🗂️ Tareas de todos'));
+    var cuerpo = el('div', ''); c.appendChild(cuerpo);
+    todos.cuerpo = cuerpo;
+    c.addEventListener('toggle', function () {
+      todos.abierto = c.open;
+      if (c.open) { if (todos.datos) pintarTodos(); else cargarTodos(); }
+    });
+    if (todos.abierto && todos.datos) pintarTodos();
+    return c;
+  }
+  function cargarTodos() {
+    todos.cuerpo.textContent = 'Cargando…';
+    google.script.run.withSuccessHandler(function (r) { todos.datos = r; pintarTodos(); }).withFailureHandler(error).tareasDeTodos(K, T);
+  }
+  function trasPausa(msg) {
+    return function (r) { todos.datos = r; todos.pausando = null; aviso(msg); cargarMama(); };
+  }
+  function filaTodos(cont, tarea, detalle) {
+    var f = el('div', 'tarea'); var t = el('div', 'txt');
+    t.appendChild(el('div', 'nom', tarea));
+    if (detalle) t.appendChild(el('div', 'nota', detalle));
+    f.appendChild(t);
+    var b = el('button', 'btn-mini', todos.pausando === tarea ? 'Cancelar' : 'Pausar');
+    b.onclick = function () { todos.pausando = todos.pausando === tarea ? null : tarea; pintarTodos(); };
+    f.appendChild(b);
+    cont.appendChild(f);
+    if (todos.pausando === tarea) {
+      var caja = el('div', 'caja-pausa');
+      caja.appendChild(el('div', 'nota', 'Pausar «' + tarea + '» para todos:'));
+      var hoyB = el('button', 'btn-ok', 'Solo hoy');
+      var fecha = campoFecha();
+      var hastaB = el('button', 'btn-ok', 'Hasta esa fecha');
+      var err = el('div', 'coment', '');
+      hoyB.onclick = function () {
+        hoyB.disabled = true;
+        google.script.run.withSuccessHandler(trasPausa('Pausada por hoy ⏸')).withFailureHandler(error).pausarTarea(K, T, tarea, '');
+      };
+      hastaB.onclick = function () {
+        var iso = fecha.iso();
+        if (!iso) { err.textContent = 'Poné la fecha (dd/mm/aaaa)'; return; }
+        hastaB.disabled = true;
+        google.script.run.withSuccessHandler(trasPausa('Pausada hasta el ' + fecha.value + ' ⏸'))
+          .withFailureHandler(function (e) { hastaB.disabled = false; error(e); }).pausarTarea(K, T, tarea, iso);
+      };
+      var fila = el('div', 'fila-btn'); fila.appendChild(hoyB); caja.appendChild(fila);
+      var fila2 = el('div', 'fila-btn'); fila2.appendChild(fecha); fila2.appendChild(hastaB); caja.appendChild(fila2);
+      caja.appendChild(err);
+      cont.appendChild(caja);
+    }
+  }
+  function pintarTodos() {
+    var c = todos.cuerpo, d = todos.datos;
+    c.innerHTML = '';
+    if (d.pausadas.length) {
+      c.appendChild(el('h3', '', '⏸️ Pausadas'));
+      d.pausadas.forEach(function (x) {
+        var f = el('div', 'tarea'); var t = el('div', 'txt');
+        t.appendChild(el('div', 'nom', x.tarea));
+        t.appendChild(el('div', 'nota', (x.soloHoy ? 'Solo hoy' : 'Hasta el ' + x.hasta) + ' · ' + x.responsable));
+        f.appendChild(t);
+        var b = el('button', 'btn-mini', '▶ Reactivar');
+        b.onclick = function () {
+          b.disabled = true;
+          google.script.run.withSuccessHandler(trasPausa('Reactivada ▶')).withFailureHandler(error).reactivarTarea(K, T, x.tarea);
+        };
+        f.appendChild(b); c.appendChild(f);
+      });
+    }
+    var tabs = el('div', 'tabs');
+    d.personas.forEach(function (p) {
+      var b = el('button', 'tab' + (p.nombre === todos.persona ? ' on' : ''), p.nombre);
+      b.onclick = function () { todos.persona = p.nombre; todos.pausando = null; todos.verTodas = false; todos.filtro = ''; pintarTodos(); };
+      tabs.appendChild(b);
+    });
+    c.appendChild(tabs);
+    var p = d.personas.filter(function (x) { return x.nombre === todos.persona; })[0];
+    c.appendChild(el('h3', '', 'Hoy'));
+    if (!p.hoy.length) c.appendChild(el('div', 'nota', 'Hoy no tiene nada.'));
+    p.hoy.forEach(function (x) {
+      var est = ESTADOS[x.estado] || '';
+      if ((x.estado === 'otro' || x.estado === 'ocupada') && x.quien) est += ' ' + x.quien;
+      filaTodos(c, x.tarea, (x.especial ? '⭐ Especial · ' : '') + (est || 'Pendiente'));
+    });
+    var ver = el('button', 'btn-mini ver-todas', todos.verTodas ? 'Ocultar las demás' : 'Ver todas sus tareas (' + p.todas.length + ')');
+    ver.onclick = function () { todos.verTodas = !todos.verTodas; todos.pausando = null; pintarTodos(); };
+    c.appendChild(ver);
+    if (todos.verTodas) {
+      var bus = el('input'); bus.className = 'campo'; bus.placeholder = 'Buscar…'; bus.value = todos.filtro;
+      c.appendChild(bus);
+      var lista = el('div', '');
+      c.appendChild(lista);
+      var pintarLista = function () {
+        lista.innerHTML = '';
+        var f = normal(todos.filtro);
+        p.todas.filter(function (x) { return !f || normal(x.tarea).indexOf(f) >= 0; })
+          .forEach(function (x) { filaTodos(lista, x.tarea, x.frecuencia); });
+      };
+      bus.oninput = function () { todos.filtro = bus.value; pintarLista(); };
+      pintarLista();
+    }
+  }
+  function normal(x) { return String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+
   // Campo de fecha con formato dd/mm/aaaa (las barras se ponen solas).
   // .iso() devuelve 'aaaa-mm-dd', '' si está vacío o null si no es una fecha válida.
   function campoFecha() {
@@ -1068,7 +1189,16 @@
           google.script.run.withSuccessHandler(ok2).withFailureHandler(err).resolver(K, T, x.id, 'revisar', com);
         }, 'Le pediste que la revise');
       };
-      fb.appendChild(ok); fb.appendChild(rv); c.appendChild(fb);
+      var rz = el('button', 'btn-rev', '✖ Rechazar');
+      rz.onclick = function () {
+        var com = prompt('¿Por qué no cuenta? (opcional, lo va a ver en su pantalla)', '');
+        if (com === null) return;
+        optimista(function () { quitarDe(d.pendientes, function (y) { return y === x; }); }, function (ok2, err) {
+          google.script.run.withSuccessHandler(ok2).withFailureHandler(err).resolver(K, T, x.id, 'rechazar', com);
+        }, 'Rechazada: no suma puntos');
+      };
+      rv.textContent = '🔁 Revisar';
+      fb.appendChild(ok); fb.appendChild(rv); fb.appendChild(rz); c.appendChild(fb);
       app.appendChild(c);
     });
     if (d.canjes.length) app.appendChild(seccionCanjesAdulto(d.canjes));
@@ -1119,6 +1249,7 @@
       });
       app.appendChild(ag);
     }
+    app.appendChild(seccionTodos());
     if (d.pendientes_futuros.length) {
       var mas = el('details', 'card mas-adelante');
       mas.appendChild(el('summary', '', '🗓️ Más adelante (' + d.pendientes_futuros.length + ')'));
