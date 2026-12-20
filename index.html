@@ -1022,7 +1022,7 @@
 
   function pintarMama(d) {
     ultimoMama = d;
-    completar(d, { pendientes: [], canjes: [], tareas: [], pendientes_unica: [], pendientes_futuros: [], compras: { items: [], conteo: '' },
+    completar(d, { pendientes: [], canjes: [], tareas: [], pendientes_unica: [], pendientes_futuros: [], agenda: [], compras: { items: [], conteo: '' },
       especiales: [], tareasChicos: [], puntos: [] });
     app.innerHTML = '';
     app.appendChild(el('h1', '', 'Hola, ' + d.adulto + ' 👋'));
@@ -1108,6 +1108,17 @@
       ct.appendChild(fila);
     });
     if (d.tareas.length || d.pendientes_unica.length) app.appendChild(ct);
+    if (d.agenda.length) {
+      var ag = el('div', 'card');
+      ag.appendChild(el('h2', '', '📅 Próximos'));
+      d.agenda.forEach(function (x) {
+        var f = el('div', 'tarea'); var t = el('div', 'txt');
+        t.appendChild(el('div', 'nom', x.titulo));
+        t.appendChild(el('div', 'nota', x.cuando));
+        f.appendChild(t); ag.appendChild(f);
+      });
+      app.appendChild(ag);
+    }
     if (d.pendientes_futuros.length) {
       var mas = el('details', 'card mas-adelante');
       mas.appendChild(el('summary', '', '🗓️ Más adelante (' + d.pendientes_futuros.length + ')'));
