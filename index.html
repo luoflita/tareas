@@ -328,26 +328,37 @@
       c.appendChild(fila);
     });
     var lista = el('datalist'); lista.id = 'tareas-chicos';
-    d.tareasChicos.forEach(function (n) { var o = el('option'); o.value = n; lista.appendChild(o); });
+    var puntosDe = {};
+    d.tareasChicos.forEach(function (n) { puntosDe[n.nombre] = n.puntos; var o = el('option'); o.value = n.nombre; lista.appendChild(o); });
     var txt = el('input'); txt.className = 'campo'; txt.placeholder = 'Ej: Pasar aspiradora PB (está lleno de pelos)';
     txt.setAttribute('list', 'tareas-chicos');
     var para = el('select'); para.className = 'campo';
     ['Chicos', 'Agus', 'Santi'].forEach(function (n) { var o = el('option', '', n === 'Chicos' ? 'Cualquiera de los dos' : n); o.value = n; para.appendChild(o); });
-    var pts = el('select'); pts.className = 'campo';
-    [20, 30, 50, 80, 100].forEach(function (n) { var o = el('option', '', n + ' puntos'); o.value = n; pts.appendChild(o); });
-    pts.value = '50';
+    var pts = el('input'); pts.type = 'number'; pts.min = '1'; pts.max = '300'; pts.className = 'campo';
+    pts.placeholder = 'Puntos'; pts.value = '50';
+    var ayuda = el('div', 'nota', '');
     var err = el('div', 'coment', '');
     var b = el('button', 'btn-ok', 'Publicar tarea especial');
-    txt.oninput = function () { err.textContent = ''; };
+    txt.oninput = function () {
+      err.textContent = '';
+      var normal = puntosDe[txt.value.trim()];
+      if (normal !== undefined) {
+        pts.value = normal;
+        ayuda.textContent = 'Normalmente vale ' + normal + ' puntos. Subilo para que sea especial.';
+      } else {
+        ayuda.textContent = '';
+      }
+    };
     b.onclick = function () {
       if (!txt.value.trim()) { err.textContent = 'Escribí la tarea'; return; }
+      if (!(Number(pts.value) >= 1 && Number(pts.value) <= 300)) { err.textContent = 'Poné entre 1 y 300 puntos'; return; }
       b.disabled = true;
       google.script.run.withSuccessHandler(function (d) { pintarMama(d); aviso('¡Publicada! ⭐'); })
-        .withFailureHandler(function (e) { b.disabled = false; error(e); }).crearEspecial(K, T, txt.value, para.value, pts.value);
+        .withFailureHandler(function (e) { b.disabled = false; error(e); }).crearEspecial(K, T, txt.value, para.value, Number(pts.value));
     };
     c.appendChild(lista); c.appendChild(txt);
     var fila = el('div', 'fila-btn'); fila.appendChild(para); fila.appendChild(pts); c.appendChild(fila);
-    c.appendChild(err); c.appendChild(b);
+    c.appendChild(ayuda); c.appendChild(err); c.appendChild(b);
     return c;
   }
 
