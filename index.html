@@ -66,6 +66,34 @@
     animation:esperando 1s linear infinite; }
   body.esperando button { cursor:progress; }
   @keyframes esperando { from { background-position:200% 0; } to { background-position:0 0; } }
+  /* Tablero de la cocina: 800 x 480, solo negro, blanco y dos grises (como la tinta electrónica) */
+  body.cocina-body { background:#fff; overflow:hidden; }
+  body.cocina-body main { max-width:none; padding:0; }
+  .pantalla { width:800px; height:480px; background:#fff; color:#000; transform-origin:top left; overflow:hidden;
+    font-family:Georgia, 'DejaVu Serif', serif; padding:18px 26px; display:flex; flex-direction:column; gap:10px; }
+  .p-cab { display:flex; justify-content:space-between; align-items:baseline; border-bottom:3px solid #000; padding-bottom:6px; }
+  .p-tit { font-size:34px; font-weight:bold; }
+  .p-fecha { font-size:20px; color:#555; }
+  .p-cuerpo { flex:1; display:flex; flex-direction:column; gap:8px; overflow:hidden; }
+  .p-cols { display:grid; grid-template-columns:1fr 1fr; gap:26px; font-size:20px; line-height:1.35; }
+  .p-col > div { margin-bottom:2px; }
+  .p-sub { font-size:25px; font-weight:bold; border-bottom:1px solid #aaa; margin-bottom:6px !important; }
+  .p-gris { color:#555; font-size:18px; }
+  .p-sugerida { margin-top:6px; font-size:20px; border:2px solid #000; padding:4px 10px; border-radius:8px; }
+  .p-hecha { color:#999; text-decoration:line-through; }
+  .p-urgente { font-weight:bold; }
+  .p-especial-caja { border:3px solid #000; background:#ddd; padding:5px 12px; font-size:21px; font-weight:bold; }
+  .p-especial { font-weight:bold; }
+  .p-agenda { font-size:18px; line-height:1.35; }
+  .p-pie { border-top:1px solid #000; padding-top:4px; font-size:17px; color:#555; }
+  .p-lista { font-size:22px; line-height:1.5; }
+  .p-grande { font-size:27px; column-count:2; column-gap:30px; }
+  .p-dos { column-count:2; column-gap:30px; font-size:20px; }
+  .p-resumen { display:flex; align-items:baseline; gap:20px; font-size:20px; color:#555; }
+  .p-puntos { font-size:44px; font-weight:bold; color:#000; }
+  .p-noche { justify-content:center; align-items:center; }
+  .p-reloj { font-size:150px; font-weight:bold; text-align:center; }
+  .p-fecha-grande { font-size:30px; text-align:center; color:#555; text-transform:none; }
   .aviso-tomada { background:#eef3ff; border-radius:12px; padding:10px 12px; margin-bottom:8px; font-size:15px; }
   .monto { width:130px; margin:0; padding:8px 10px; text-align:right; }
   .col-btn { display:flex; flex-direction:column; gap:6px; align-items:stretch; }
@@ -90,7 +118,7 @@
   var K = (params.get('k') || '').toLowerCase();
   var T = params.get('t') || '';
   var TAREA = params.get('tarea') || '';
-  var TIPO = { agus: 'chico', santi: 'chico', mama: 'adulto', papa: 'adulto', ro: 'ro' }[K] || '';
+  var TIPO = { agus: 'chico', santi: 'chico', mama: 'adulto', papa: 'adulto', ro: 'ro', cocina: 'cocina' }[K] || '';
 
   // Imita google.script.run, pero llamando a la puerta de datos de Apps Script
   var enCurso = 0;
@@ -139,6 +167,133 @@
     clearTimeout(aviso.t); aviso.t = setTimeout(function(){ a.style.display = 'none'; }, ms || 3000);
   }
   function error(e) { aviso('Ups: ' + (e && e.message ? e.message : e), 5000); }
+
+  // ---------- Tablero de la cocina (pantalla de tinta 800 x 480, 4 grises) ----------
+  // Vistas: general (por defecto), adultos (7 a 10 y 21 a 23), ro (lun, mar y jue 13:30 a 16:30),
+  // noche (23 a 7), y el detalle de cada uno: agus, santi, lu, martin.
+  // Se puede forzar una vista con &vista=agus en el link (la perilla de la pantalla va a usar eso).
+  function horaAR() {
+    var p = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', hour: 'numeric', minute: 'numeric', weekday: 'short', hour12: false })
+      .formatToParts(new Date());
+    var o = {}; p.forEach(function (x) { o[x.type] = x.value; });
+    return { min: Number(o.hour) % 24 * 60 + Number(o.minute) };
+  }
+  function vistaAutomatica(d) {
+    var m = horaAR().min;
+    if (m >= 23 * 60 || m < 7 * 60) return 'noche';
+    if ((m >= 7 * 60 && m < 10 * 60) || (m >= 21 * 60 && m < 23 * 60)) return 'adultos';
+    if (d.ro.viene && m >= 13 * 60 + 30 && m < 16 * 60 + 30) return 'ro';
+    return 'general';
+  }
+  function iniciarCocina() {
+    document.body.classList.add('cocina-body');
+    var cargar = function () {
+      google.script.run.withSuccessHandler(pintarCocina).withFailureHandler(error).tablero(K, T);
+    };
+    cargar();
+    setInterval(cargar, 5 * 60 * 1000);
+    window.addEventListener('resize', ajustarCocina);
+  }
+  function ajustarCocina() {
+    var p = document.getElementById('pantalla');
+    if (!p) return;
+    var esc = Math.min(window.innerWidth / 800, window.innerHeight / 480, 1);
+    p.style.transform = 'scale(' + esc + ')';
+  }
+  function casilla(hecha) { return hecha ? '☑ ' : '☐ '; }
+  function pintarCocina(d) {
+    var forzada = (typeof params !== 'undefined' && params.get('vista')) || '';
+    var vista = forzada.toLowerCase() || vistaAutomatica(d);
+    app.innerHTML = '';
+    var p = el('div', 'pantalla'); p.id = 'pantalla';
+    var cab = el('div', 'p-cab');
+    var titulos = { general: 'Hoy en casa', adultos: 'Lu y Martín', ro: 'Hola, Ro', noche: '', agus: 'Agus', santi: 'Santi', lu: 'Lu', martin: 'Martín' };
+    cab.appendChild(el('span', 'p-tit', titulos[vista] !== undefined ? titulos[vista] : 'Hoy en casa'));
+    cab.appendChild(el('span', 'p-fecha', d.fecha + ' · ' + d.hora));
+    if (vista !== 'noche') p.appendChild(cab);
+    var cuerpo = el('div', 'p-cuerpo');
+    p.appendChild(cuerpo);
+
+    if (vista === 'noche') {
+      p.classList.add('p-noche');
+      cuerpo.appendChild(el('div', 'p-reloj', d.hora));
+      cuerpo.appendChild(el('div', 'p-fecha-grande', d.fecha));
+    } else if (vista === 'ro') {
+      var l = el('div', 'p-lista p-grande');
+      if (!d.ro.tareas.length) l.appendChild(el('div', '', 'Hoy no hay nada anotado. ¡Gracias!'));
+      d.ro.tareas.forEach(function (x) { l.appendChild(el('div', x.hecha ? 'p-hecha' : '', casilla(x.hecha) + x.tarea)); });
+      cuerpo.appendChild(l);
+      p.appendChild(el('div', 'p-pie', 'Además de la limpieza general · ¡Gracias, Ro!'));
+    } else if (vista === 'adultos' || vista === 'lu' || vista === 'martin') {
+      var quienes = vista === 'lu' ? ['mama'] : vista === 'martin' ? ['papa'] : ['mama', 'papa'];
+      var cols = el('div', 'p-cols');
+      quienes.forEach(function (a) {
+        var ad = d.adultos[a], col = el('div', 'p-col');
+        if (quienes.length > 1) col.appendChild(el('div', 'p-sub', ad.nombre));
+        var tareas = ad.tareas.filter(function (x) { return x.solo || quienes.length === 1; });
+        if (!tareas.length && !ad.pendientes.length) col.appendChild(el('div', 'p-gris', 'Nada para hoy'));
+        tareas.forEach(function (x) { col.appendChild(el('div', x.hecha ? 'p-hecha' : '', casilla(x.hecha) + x.tarea)); });
+        ad.pendientes.forEach(function (x) {
+          col.appendChild(el('div', x.dias !== null && x.dias <= 0 ? 'p-urgente' : '', '📌 ' + x.texto + (x.fecha ? ' (' + x.fecha + ')' : '')));
+        });
+        cols.appendChild(col);
+      });
+      cuerpo.appendChild(cols);
+      if (quienes.length > 1) {
+        var dos = d.adultos.mama.tareas.filter(function (x) { return !x.solo; });
+        if (dos.length) {
+          cuerpo.appendChild(el('div', 'p-sub', 'De los dos'));
+          var cols3 = el('div', 'p-cols');
+          var mitad = Math.ceil(dos.length / 2);
+          [dos.slice(0, mitad), dos.slice(mitad)].forEach(function (parte) {
+            var c3 = el('div', 'p-col');
+            parte.forEach(function (x) { c3.appendChild(el('div', x.hecha ? 'p-hecha' : '', casilla(x.hecha) + x.tarea)); });
+            cols3.appendChild(c3);
+          });
+          cuerpo.appendChild(cols3);
+        }
+      }
+    } else if (vista === 'agus' || vista === 'santi') {
+      var ch = d.chicos[vista];
+      var res = el('div', 'p-resumen');
+      res.appendChild(el('div', 'p-puntos', '★ ' + ch.puntos));
+      res.appendChild(el('div', '', 'Semana ' + ch.semana + ' · récord ' + ch.record));
+      cuerpo.appendChild(res);
+      var l2 = el('div', 'p-lista p-dos');
+      ch.tareas.filter(function (x) { return !x.extra; }).forEach(function (x) {
+        var hecha = ['enviada', 'hecha', 'otro'].indexOf(x.estado) >= 0;
+        var txt = (x.estado === 'tomada' ? '▶ ' : casilla(hecha)) + x.tarea + '  +' + x.puntos;
+        l2.appendChild(el('div', hecha ? 'p-hecha' : (x.especial ? 'p-especial' : ''), txt));
+      });
+      cuerpo.appendChild(l2);
+    } else {
+      // General
+      if (d.especiales.length) {
+        d.especiales.forEach(function (e) {
+          cuerpo.appendChild(el('div', 'p-especial-caja', '★ ESPECIAL: ' + e.tarea + ' · ' + e.puntos + ' pts' + (e.para !== 'Chicos' ? ' (' + e.para + ')' : '')));
+        });
+      }
+      var cols2 = el('div', 'p-cols');
+      ['agus', 'santi'].forEach(function (c) {
+        var ch = d.chicos[c], col = el('div', 'p-col');
+        col.appendChild(el('div', 'p-sub', ch.nombre + ' · ★ ' + ch.puntos));
+        col.appendChild(el('div', 'p-gris', 'Semana ' + ch.semana + ' / récord ' + ch.record + ' · le faltan ' + ch.faltan));
+        if (ch.sugerida) col.appendChild(el('div', 'p-sugerida', (ch.sugerida.haciendo ? 'Haciendo: ' : 'Próxima: ') + ch.sugerida.tarea));
+        else col.appendChild(el('div', 'p-sugerida', '¡Todo hecho por hoy!'));
+        cols2.appendChild(col);
+      });
+      cuerpo.appendChild(cols2);
+      if (d.agenda.length) {
+        var ag = el('div', 'p-agenda');
+        ag.appendChild(el('div', 'p-sub', 'Próximamente'));
+        d.agenda.slice(0, 4).forEach(function (x) { ag.appendChild(el('div', '', x.cuando + ' · ' + x.titulo.replace('🎉 ', ''))); });
+        cuerpo.appendChild(ag);
+      }
+      if (d.compras) p.appendChild(el('div', 'p-pie', '🛒 ' + d.compras + ' cosas en la lista de compras'));
+    }
+    app.appendChild(p);
+    ajustarCocina();
+  }
 
   // ---------- Respuesta inmediata ----------
   // La página cambia al instante y guarda por detrás. Cuando el servidor contesta,
@@ -782,7 +937,8 @@
   }
 
 
-  if (TIPO === 'adulto') { cargarMama(); } else if (TIPO === 'ro') { cargarRo(); setInterval(cargarRo, 10 * 60 * 1000); } else if (TIPO === 'chico') {
+  if (TIPO === 'cocina') { iniciarCocina(); }
+  else if (TIPO === 'adulto') { cargarMama(); } else if (TIPO === 'ro') { cargarRo(); setInterval(cargarRo, 10 * 60 * 1000); } else if (TIPO === 'chico') {
     cargarChico();
     setInterval(cargarChico, 5 * 60 * 1000); // se actualiza sola cada 5 minutos
   }
