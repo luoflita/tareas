@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tareas de la casa</title>
+<style>
+  :root { --fondo:#fff7ec; --tinta:#2d2a32; --suave:#7a7380; --tarjeta:#ffffff;
+          --verde:#2e9e6b; --amarillo:#ffb703; --naranja:#fb8500; --azul:#3a86ff; --rojo:#e63946; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fondo); color:var(--tinta);
+         font-family:"Nunito","Trebuchet MS",system-ui,sans-serif; font-size:18px; }
+  main { max-width:760px; margin:0 auto; padding:18px 16px 60px; }
+  h1 { font-size:34px; margin:6px 0 0; }
+  .fecha { color:var(--suave); margin-bottom:16px; }
+  .fecha::first-letter { text-transform:uppercase; }
+  .card { background:var(--tarjeta); border-radius:22px; padding:16px 18px; margin:14px 0;
+          box-shadow:0 3px 0 rgba(0,0,0,.06); }
+  .card h2 { font-size:21px; margin:0 0 10px; }
+  .puntos { display:flex; gap:14px; align-items:center; background:var(--amarillo); }
+  .puntos .num { font-size:54px; font-weight:900; line-height:1; }
+  .puntos .det { font-size:17px; }
+  .tarea { display:flex; align-items:center; gap:12px; padding:12px 0; border-top:1px solid #f0e8dc; }
+  .tarea:first-of-type { border-top:none; }
+  .tarea .txt { flex:1; }
+  .tarea .nom { font-weight:800; }
+  .tarea .nota { color:var(--suave); font-size:15px; }
+  .tarea .coment { color:var(--rojo); font-size:15px; font-weight:700; }
+  .pts { background:#fff1c9; border-radius:99px; padding:3px 10px; font-weight:800; white-space:nowrap; font-size:15px; }
+  button { font:inherit; font-weight:800; border:none; border-radius:16px; padding:12px 14px; cursor:pointer; }
+  .btn-foto { background:var(--azul); color:#fff; white-space:nowrap; }
+  .btn-ok { background:var(--verde); color:#fff; }
+  .btn-rev { background:#ffe1e3; color:var(--rojo); }
+  .estado { font-weight:800; font-size:15px; white-space:nowrap; }
+  .e-enviada { color:var(--naranja); } .e-hecha { color:var(--verde); } .e-otro { color:var(--suave); }
+  .hecha .nom { text-decoration:line-through; color:var(--suave); }
+  .ag { display:flex; gap:12px; padding:7px 0; }
+  .ag .cuando { font-weight:800; min-width:110px; }
+  .efe .anio { font-weight:900; color:var(--naranja); font-size:22px; }
+  .aviso { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:var(--tinta); color:#fff;
+           padding:12px 18px; border-radius:14px; display:none; max-width:90%; text-align:center; z-index:5; }
+  .cargando { text-align:center; color:var(--suave); margin-top:60px; font-size:22px; }
+  .rev img { width:100%; border-radius:14px; margin:8px 0; background:#eee; min-height:120px; }
+  .fila-btn { display:flex; gap:10px; }
+  .barra { height:14px; background:#fff1c9; border-radius:99px; overflow:hidden; margin:6px 0; }
+  .barra .lleno { height:100%; background:var(--naranja); border-radius:99px; }
+  .destacada { border:3px solid var(--azul); }
+  .btn-cont { background:#eef3ff; color:var(--azul); font-size:26px; width:52px; height:52px; padding:0; }
+  .valor { min-width:46px; text-align:center; font-size:24px; font-weight:900; cursor:pointer; }
+  .contado .valor { color:var(--verde); }
+  .faltan { background:#eef3ff; font-weight:800; position:sticky; top:8px; z-index:2; }
+  .lista-compra { margin:10px 0; line-height:1.6; }
+  .sub { font-weight:800; margin:14px 0 6px; }
+  .opciones { display:flex; flex-wrap:wrap; gap:8px; }
+  .btn-op { background:#eef3ff; color:var(--azul); }
+  .no-alcanza { opacity:.45; }
+  .nota-osc { font-size:14px; }
+  .canje { border-top:1px solid #f0e8dc; padding:12px 0; }
+  .canje:first-of-type { border-top:none; }
+  .especial { background:#fff4d6; border:2px solid var(--amarillo); border-radius:16px; padding:10px; margin:6px 0; }
+  .pts.sube { background:#ffe1cc; color:#b4400a; }
+  .col-btn { display:flex; flex-direction:column; gap:6px; align-items:stretch; }
+  .btn-soltar { background:transparent; color:var(--suave); font-size:14px; padding:4px 8px; }
+  .mia { background:#eef3ff; border-radius:14px; padding-left:8px; padding-right:8px; }
+  .campo { font:inherit; width:100%; padding:10px 12px; border:2px solid #f0e8dc; border-radius:12px; margin:6px 0; background:#fff; }
+  .fila-btn .campo { flex:1; }
+  .grande { width:100%; font-size:22px; padding:16px; margin-top:12px; }
+  .fila-btn button { flex:1; }
+  .vacio { color:var(--suave); }
+</style>
+</head>
+<body>
+<main id="app"><div class="cargando">Cargando… ⏳</div></main>
+<div class="aviso" id="aviso"></div>
+<input type="file" id="archivo" accept="image/*" capture="environment" style="display:none">
+
+<script>
+  // Datos del link: https://luoflita.github.io/tareas/#k=agus&t=CLAVE (&tarea=...)
+  var API = 'https://script.google.com/macros/s/AKfycbxEwz2Baf2SS8qOL9P3P3h42yRAcOwHVxvpIiqpZQqIYhaw-8VYQX_qgQc4zrSSuO-Qvw/exec';
+  var params = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+  var K = (params.get('k') || '').toLowerCase();
+  var T = params.get('t') || '';
+  var TAREA = params.get('tarea') || '';
+  var TIPO = { agus: 'chico', santi: 'chico', mama: 'adulto', papa: 'adulto', ro: 'ro' }[K] || '';
+
+  // Imita google.script.run, pero llamando a la puerta de datos de Apps Script
+  function llamarApi(accion, args) {
+    return fetch(API, { method: 'POST', body: JSON.stringify({ accion: accion, args: args }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j.error) throw new Error(j.error); return j.ok; });
+  }
+  function corredor(h) {
+    return new Proxy({}, { get: function (o, nombre) {
+      if (nombre === 'withSuccessHandler') return function (f) { return corredor(Object.assign({}, h, { ok: f })); };
+      if (nombre === 'withFailureHandler') return function (f) { return corredor(Object.assign({}, h, { err: f })); };
+      return function () {
+        llamarApi(nombre, Array.prototype.slice.call(arguments))
+          .then(function (v) { if (h.ok) h.ok(v); })
+          .catch(function (e) { if (h.err) h.err(e); });
+      };
+    } });
+  }
+  var google = { script: { run: corredor({}) } };
+  if (!TIPO || !T) {
+    document.addEventListener('DOMContentLoaded', function () {
+      document.getElementById('app').innerHTML = '<div class="cargando">Este link no es válido 🙈</div>';
+    });
+  }
+  var app = document.getElementById('app');
+  var tareaElegida = null;
+  var TAREA_COMPRAS = 'Armar la lista de compras';
+  var ultimoDato = null;
+
+  function el(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  }
+  function aviso(msg, ms) {
+    var a = document.getElementById('aviso');
+    a.textContent = msg; a.style.display = 'block';
+    clearTimeout(aviso.t); aviso.t = setTimeout(function(){ a.style.display = 'none'; }, ms || 3000);
+  }
+  function error(e) { aviso('Ups: ' + (e && e.message ? e.message : e), 5000); }
+
+  // ---------- Página del chico ----------
+  function cargarChico() {
+    google.script.run.withSuccessHandler(pintarChico).withFailureHandler(error).datosChico(K, T);
+  }
+
+  function pintarChico(d) {
+    ultimoDato = d;
+    app.innerHTML = '';
+    app.appendChild(el('h1', '', '¡Hola, ' + d.nombre + '! 👋'));
+    app.appendChild(el('div', 'fecha', d.fecha));
+
+    var p = el('div', 'card puntos');
+    p.appendChild(el('div', 'num', '⭐ ' + d.puntos.saldo));
+    var det = el('div', 'det');
+    det.appendChild(el('div', '', 'puntos para usar'));
+    det.appendChild(el('div', 'nota-osc', '1 punto = 1 minuto de tablet o de impresión 3D'));
+    if (d.puntos.enEspera) det.appendChild(el('div', '', '⏳ ' + d.puntos.enEspera + ' puntos esperando el OK'));
+    p.appendChild(det);
+    app.appendChild(p);
+
+    var r = el('div', 'card');
+    r.appendChild(el('h2', '', '🏆 Esta semana: ' + d.puntos.semana + ' · Récord: ' + d.puntos.record));
+    var barra = el('div', 'barra'); var lleno = el('div', 'lleno');
+    lleno.style.width = Math.min(Math.round(100 * d.puntos.semana / Math.max(d.puntos.record, 1)), 100) + '%';
+    barra.appendChild(lleno); r.appendChild(barra);
+    var falta = d.puntos.record + 1 - d.puntos.semana;
+    r.appendChild(el('div', 'nota', falta > 0 ? '¡Te faltan ' + falta + ' para romper tu récord!' : '¡Ya superaste tu récord! El lunes te llega el premio 🎁'));
+    app.appendChild(r);
+
+    // Si vino desde el widget tocando una tarea, la mostramos primero
+    if (TAREA) {
+      var elegida = d.tareas.filter(function (x) { return x.tarea === TAREA; })[0];
+      if (elegida && ['pendiente', 'revisar', 'tomada'].indexOf(elegida.estado) >= 0) {
+        var dest = el('div', 'card destacada');
+        var libre = elegida.estado === 'pendiente' && !elegida.personal;
+        dest.appendChild(el('h2', '', libre ? '¿La hacés vos?' : '¿Terminaste?'));
+        dest.appendChild(el('div', 'nom', elegida.tarea + '  (+' + elegida.puntos + ')'));
+        dest.appendChild(libre ? botonTomar(elegida, 'btn-foto grande', '🙋 ¡La hago yo!') : botonTerminar(elegida, 'btn-foto grande', true));
+        app.insertBefore(dest, app.children[2]);
+      }
+    }
+
+    var c = el('div', 'card');
+    c.appendChild(el('h2', '', '✅ Tareas de hoy'));
+    var normales = d.tareas.filter(function (x) { return !x.extra; });
+    var extras = d.tareas.filter(function (x) { return x.extra; });
+    if (!normales.length) c.appendChild(el('div', 'vacio', 'Hoy no hay tareas. ¡A disfrutar!'));
+    function filaTarea(x, c) {
+      var fila = el('div', 'tarea' + (x.estado === 'hecha' || x.estado === 'otro' ? ' hecha' : ''));
+      var txt = el('div', 'txt');
+      txt.appendChild(el('div', 'nom', x.tarea));
+      if (x.nota) txt.appendChild(el('div', 'nota', x.nota));
+      if (x.estado === 'revisar') txt.appendChild(el('div', 'coment', '🔁 ' + (x.comentario || 'Revisala de nuevo')));
+      fila.appendChild(txt);
+      fila.appendChild(el('span', 'pts' + (x.bonus ? ' sube' : ''), (x.bonus ? '🔥 ' : '') + '+' + x.puntos));
+      if (x.especial) fila.classList.add('especial');
+      if (x.bonus && x.estado === 'pendiente') {
+        txt.appendChild(el('div', 'nota', '🔥 Hace mucho que no se hace: vale ' + x.bonus + ' puntos más'));
+      }
+      if (x.estado === 'pendiente' && !x.personal) {
+        fila.appendChild(botonTomar(x, 'btn-foto', '🙋 La hago yo'));
+      } else if (x.estado === 'pendiente' || x.estado === 'revisar' || x.estado === 'tomada') {
+        var col = el('div', 'col-btn');
+        col.appendChild(botonTerminar(x, 'btn-foto'));
+        if (x.estado === 'tomada') {
+          var s = el('button', 'btn-soltar', 'Soltar');
+          s.onclick = function () {
+            s.disabled = true;
+            google.script.run.withSuccessHandler(function (d) { pintarChico(d); aviso('La dejaste libre'); })
+              .withFailureHandler(error).soltarTarea(K, T, x.tarea);
+          };
+          col.appendChild(s);
+        }
+        fila.appendChild(col);
+      } else if (x.estado === 'ocupada') {
+        fila.appendChild(el('span', 'estado e-enviada', '🔒 La está haciendo ' + x.quien));
+      } else if (x.estado === 'enviada') {
+        fila.appendChild(el('span', 'estado e-enviada', '⏳ Esperando OK'));
+      } else if (x.estado === 'hecha') {
+        fila.appendChild(el('span', 'estado e-hecha', '🎉 ¡Hecha!'));
+      } else {
+        fila.appendChild(el('span', 'estado e-otro', 'La hizo ' + x.quien));
+      }
+      if (x.estado === 'tomada') fila.classList.add('mia');
+      c.appendChild(fila);
+    }
+    normales.forEach(function (x) { filaTarea(x, c); });
+    app.appendChild(c);
+
+    if (d.pendientes_unica.length) app.appendChild(seccionPendientes(d.pendientes_unica, pintarChico));
+
+    if (extras.length) {
+      var ce = el('div', 'card');
+      ce.appendChild(el('h2', '', '⭐ Extras para sumar puntos'));
+      ce.appendChild(el('div', 'nota', 'Hace rato que nadie las hace. ¡Si tenés ganas, son tuyas!'));
+      extras.forEach(function (x) { filaTarea(x, ce); });
+      app.appendChild(ce);
+    }
+
+    app.appendChild(seccionCanje(d.puntos));
+
+    var a = el('div', 'card');
+    a.appendChild(el('h2', '', '📅 Lo que viene'));
+    if (!d.agenda.length) a.appendChild(el('div', 'vacio', 'Nada anotado para estos días.'));
+    d.agenda.forEach(function (x) {
+      var f = el('div', 'ag');
+      f.appendChild(el('div', 'cuando', x.cuando));
+      f.appendChild(el('div', '', x.titulo));
+      a.appendChild(f);
+    });
+    app.appendChild(a);
+
+    if (d.efemeride) {
+      var e = el('div', 'card efe');
+      e.appendChild(el('h2', '', '💡 Un día como hoy…'));
+      e.appendChild(el('div', 'anio', 'En ' + d.efemeride.anio));
+      e.appendChild(el('div', '', d.efemeride.texto));
+      app.appendChild(e);
+    }
+  }
+
+  // ---------- Conteo de la despensa ----------
+  var conteo = {};
+  function abrirConteo() {
+    aviso('Cargando la lista… ⏳', 4000);
+    google.script.run.withSuccessHandler(pintarConteo).withFailureHandler(error).productosParaContar(K, T);
+  }
+
+  function pintarConteo(productos) {
+    app.innerHTML = '';
+    window.scrollTo(0, 0);
+    app.appendChild(el('h1', '', '🛒 ¿Qué hay en casa?'));
+    app.appendChild(el('div', 'fecha', 'Contá cada cosa y tocá − o +. Los que van "de a medias": una abierta por la mitad es ½.'));
+    var faltan = el('div', 'card faltan');
+    app.appendChild(faltan);
+    var lugares = [];
+    productos.forEach(function (x) { if (lugares.indexOf(x.lugar) < 0) lugares.push(x.lugar); });
+    function actualizarFaltan() {
+      var n = productos.filter(function (x) { return conteo[x.producto] === undefined; }).length;
+      faltan.textContent = n ? 'Te faltan contar ' + n + ' de ' + productos.length : '¡Contaste todo! Ya podés mandarla 🎉';
+    }
+    lugares.forEach(function (lugar) {
+      var c = el('div', 'card');
+      c.appendChild(el('h2', '', lugar));
+      productos.filter(function (x) { return x.lugar === lugar; }).forEach(function (x) {
+        var fila = el('div', 'tarea');
+        var txt = el('div', 'txt');
+        txt.appendChild(el('div', 'nom', x.producto));
+        txt.appendChild(el('div', 'nota', x.unidad + (x.medias ? ' · de a medias' : '')));
+        fila.appendChild(txt);
+        var paso = x.medias ? 0.5 : 1;
+        var menos = el('button', 'btn-cont', '−');
+        var valor = el('span', 'valor', conteo[x.producto] === undefined ? '?' : mostrar(conteo[x.producto]));
+        var mas = el('button', 'btn-cont', '+');
+        function poner(v) { conteo[x.producto] = Math.max(0, v); valor.textContent = mostrar(conteo[x.producto]); fila.classList.add('contado'); actualizarFaltan(); }
+        menos.onclick = function () { poner((conteo[x.producto] === undefined ? 0 : conteo[x.producto]) - paso); };
+        mas.onclick = function () { poner((conteo[x.producto] === undefined ? 0 : conteo[x.producto]) + paso); };
+        valor.onclick = function () { poner(conteo[x.producto] === undefined ? 0 : conteo[x.producto]); };
+        if (conteo[x.producto] !== undefined) fila.classList.add('contado');
+        fila.appendChild(menos); fila.appendChild(valor); fila.appendChild(mas);
+        c.appendChild(fila);
+      });
+      app.appendChild(c);
+    });
+    var err = el('div', 'coment', '');
+    var fb = el('div', 'fila-btn');
+    var volver = el('button', 'btn-rev', 'Volver');
+    volver.onclick = function () { if (ultimoDato) pintarChico(ultimoDato); else cargarChico(); };
+    var enviar = el('button', 'btn-ok', 'Mandar la lista ✅');
+    enviar.onclick = function () {
+      var sin = productos.filter(function (x) { return conteo[x.producto] === undefined; });
+      if (sin.length) { err.textContent = 'Te falta contar: ' + sin.slice(0, 3).map(function (x) { return x.producto; }).join(', ') + (sin.length > 3 ? '…' : '') + ' (si no hay, poné 0)'; return; }
+      err.textContent = '';
+      aviso('Mandando… 📤', 15000);
+      google.script.run
+        .withSuccessHandler(function (d) { conteo = {}; TAREA = ''; pintarChico(d); aviso('¡Lista enviada! Ahora la revisan 👀'); })
+        .withFailureHandler(error).enviarConteo(K, T, conteo);
+    };
+    fb.appendChild(volver); fb.appendChild(enviar);
+    app.appendChild(err); app.appendChild(fb);
+    actualizarFaltan();
+  }
+
+  // ---------- Tareas especiales (las ponen Lu o Martín) ----------
+  function seccionEspeciales(d) {
+    var c = el('div', 'card');
+    c.appendChild(el('h2', '', '⭐ Tarea especial para hoy'));
+    c.appendChild(el('div', 'nota', 'Le aparece primera a los chicos, con los puntos que elijas. Vale solo por hoy.'));
+    d.especiales.forEach(function (e) {
+      var fila = el('div', 'tarea especial');
+      var txt = el('div', 'txt');
+      txt.appendChild(el('div', 'nom', '⭐ ' + e.tarea));
+      txt.appendChild(el('div', 'nota', 'Para ' + e.para + ' · ' + e.puntos + ' puntos'));
+      fila.appendChild(txt);
+      var q = el('button', 'btn-soltar', 'Quitar');
+      q.onclick = function () {
+        q.disabled = true;
+        google.script.run.withSuccessHandler(pintarMama).withFailureHandler(error).quitarEspecial(K, T, e.id);
+      };
+      fila.appendChild(q);
+      c.appendChild(fila);
+    });
+    var lista = el('datalist'); lista.id = 'tareas-chicos';
+    d.tareasChicos.forEach(function (n) { var o = el('option'); o.value = n; lista.appendChild(o); });
+    var txt = el('input'); txt.className = 'campo'; txt.placeholder = 'Ej: Pasar aspiradora PB (está lleno de pelos)';
+    txt.setAttribute('list', 'tareas-chicos');
+    var para = el('select'); para.className = 'campo';
+    ['Chicos', 'Agus', 'Santi'].forEach(function (n) { var o = el('option', '', n === 'Chicos' ? 'Cualquiera de los dos' : n); o.value = n; para.appendChild(o); });
+    var pts = el('select'); pts.className = 'campo';
+    [20, 30, 50, 80, 100].forEach(function (n) { var o = el('option', '', n + ' puntos'); o.value = n; pts.appendChild(o); });
+    pts.value = '50';
+    var err = el('div', 'coment', '');
+    var b = el('button', 'btn-ok', 'Publicar tarea especial');
+    txt.oninput = function () { err.textContent = ''; };
+    b.onclick = function () {
+      if (!txt.value.trim()) { err.textContent = 'Escribí la tarea'; return; }
+      b.disabled = true;
+      google.script.run.withSuccessHandler(function (d) { pintarMama(d); aviso('¡Publicada! ⭐'); })
+        .withFailureHandler(function (e) { b.disabled = false; error(e); }).crearEspecial(K, T, txt.value, para.value, pts.value);
+    };
+    c.appendChild(lista); c.appendChild(txt);
+    var fila = el('div', 'fila-btn'); fila.appendChild(para); fila.appendChild(pts); c.appendChild(fila);
+    c.appendChild(err); c.appendChild(b);
+    return c;
+  }
+
+  // ---------- Canjes ----------
+  function seccionCanje(p) {
+    var c = el('div', 'card');
+    c.appendChild(el('h2', '', '🎁 Canjear puntos'));
+    p.pedidos.forEach(function (x) {
+      var fila = el('div', 'tarea');
+      var txt = el('div', 'txt');
+      txt.appendChild(el('div', 'nom', x.motivo));
+      txt.appendChild(el('div', 'nota', '⏳ Esperando el OK' + (x.tipo === 'Tablet' ? '' : ' (te dicen cuántos puntos son)')));
+      fila.appendChild(txt);
+      var b = el('button', 'btn-soltar', 'Cancelar');
+      b.onclick = function () {
+        b.disabled = true;
+        google.script.run.withSuccessHandler(pintarChico).withFailureHandler(error).cancelarCanje(K, T, x.id);
+      };
+      fila.appendChild(b);
+      c.appendChild(fila);
+    });
+    c.appendChild(el('div', 'nota', 'Tenés ' + p.disponible + ' puntos para canjear.'));
+
+    c.appendChild(el('div', 'sub', '📱 Tiempo de tablet'));
+    var op = el('div', 'opciones');
+    [15, 30, 45, 60, 90].forEach(function (m) {
+      var b = el('button', 'btn-op', m + ' min');
+      if (m > p.disponible) { b.classList.add('no-alcanza'); }
+      b.onclick = function () {
+        if (m > p.disponible) { aviso('Te faltan ' + (m - p.disponible) + ' puntos para ' + m + ' minutos'); return; }
+        b.disabled = true;
+        google.script.run.withSuccessHandler(function (d) { pintarChico(d); aviso('¡Pedido! Cuando te den el OK, se activa en la tablet 📱'); })
+          .withFailureHandler(function (e) { b.disabled = false; error(e); }).pedirCanje(K, T, 'tablet', m, '');
+      };
+      op.appendChild(b);
+    });
+    c.appendChild(op);
+
+    c.appendChild(el('div', 'sub', '🖨️ Impresión 3D'));
+    var txt = el('input'); txt.className = 'campo'; txt.placeholder = '¿Qué querés imprimir? (nombre o link)';
+    var err = el('div', 'coment', '');
+    var bi = el('button', 'btn-foto', 'Pedir impresión');
+    txt.oninput = function () { err.textContent = ''; };
+    bi.onclick = function () {
+      if (!txt.value.trim()) { err.textContent = 'Contá qué querés imprimir'; return; }
+      bi.disabled = true;
+      google.script.run.withSuccessHandler(function (d) { pintarChico(d); aviso('¡Pedido! Te van a decir cuántos puntos son 🖨️'); })
+        .withFailureHandler(function (e) { bi.disabled = false; error(e); }).pedirCanje(K, T, 'impresion', 0, txt.value);
+    };
+    c.appendChild(txt); c.appendChild(err); c.appendChild(bi);
+    c.appendChild(el('div', 'nota', 'Cuesta 1 punto por cada minuto que tarda en imprimirse.'));
+    return c;
+  }
+
+  function seccionCanjesAdulto(lista) {
+    var c = el('div', 'card');
+    c.appendChild(el('h2', '', '🎁 Canjes para aprobar'));
+    lista.forEach(function (x) {
+      var bloque = el('div', 'canje');
+      bloque.appendChild(el('div', 'nom', x.quien + ': ' + (x.tipo === 'Tablet' ? x.pide + ' min de tablet' : 'impresión 3D')));
+      if (x.tipo !== 'Tablet') bloque.appendChild(el('div', '', x.detalle));
+      bloque.appendChild(el('div', 'nota', x.cuando + ' · tiene ' + x.saldo + ' puntos'));
+      var min = null;
+      if (x.tipo !== 'Tablet') {
+        min = el('input'); min.type = 'number'; min.min = '1'; min.className = 'campo'; min.placeholder = 'Minutos que dice el laminador';
+        bloque.appendChild(min);
+      }
+      var err = el('div', 'coment', '');
+      var fb = el('div', 'fila-btn');
+      var ok = el('button', 'btn-ok', x.tipo === 'Tablet' ? '✅ Aprobar (−' + x.pide + ')' : '✅ Aprobar');
+      ok.onclick = function () {
+        var m = min ? Number(min.value) : x.pide;
+        if (min && !(m > 0)) { err.textContent = 'Poné los minutos de impresión'; return; }
+        ok.disabled = true;
+        google.script.run.withSuccessHandler(function (d) {
+          pintarMama(d);
+          aviso(x.tipo === 'Tablet' ? 'Aprobado. Acordate de darle el tiempo en Family Link 📱' : 'Aprobado 🖨️');
+        }).withFailureHandler(function (e) { ok.disabled = false; error(e); }).resolverCanje(K, T, x.id, true, m);
+      };
+      var no = el('button', 'btn-rev', 'No');
+      no.onclick = function () {
+        no.disabled = true;
+        google.script.run.withSuccessHandler(pintarMama).withFailureHandler(error).resolverCanje(K, T, x.id, false, 0);
+      };
+      fb.appendChild(ok); fb.appendChild(no);
+      bloque.appendChild(err); bloque.appendChild(fb);
+      c.appendChild(bloque);
+    });
+    return c;
+  }
+
+  // ---------- Botones de tareas ----------
+  function botonTomar(x, clase, texto) {
+    var b = el('button', clase, texto);
+    b.onclick = function () {
+      b.disabled = true;
+      google.script.run
+        .withSuccessHandler(function (d) { pintarChico(d); aviso('¡Es tuya! Cuando termines, mandá la foto 📷'); })
+        .withFailureHandler(function (e) { error(e); cargarChico(); }).tomarTarea(K, T, x.tarea);
+    };
+    return b;
+  }
+
+  function botonTerminar(x, clase, grande) {
+    var b;
+    if (x.tarea === TAREA_COMPRAS) {
+      b = el('button', clase, x.estado === 'revisar' ? '🛒 Contar de nuevo' : (grande ? '🛒 Empezar a contar' : '🛒 Contar'));
+      b.onclick = abrirConteo;
+    } else {
+      b = el('button', clase, x.estado === 'revisar' ? '📷 Otra foto' : (grande ? '📷 Sacar la foto' : '📷 ¡Listo!'));
+      b.onclick = function () { tareaElegida = x.tarea; document.getElementById('archivo').click(); };
+    }
+    return b;
+  }
+
+  // ---------- Pendientes de única vez (para todos) ----------
+  function seccionPendientes(lista, alMarcar) {
+    var c = el('div', 'card');
+    c.appendChild(el('h2', '', '📌 Pendientes'));
+    if (!lista.length) { c.appendChild(el('div', 'vacio', 'No hay pendientes 🙌')); return c; }
+    lista.forEach(function (x) {
+      var fila = el('div', 'tarea');
+      var txt = el('div', 'txt');
+      txt.appendChild(el('div', 'nom', x.texto));
+      var det = [];
+      if (x.fecha) det.push(x.dias < 0 ? '⚠️ Venció el ' + x.fecha : x.dias === 0 ? '⏰ Es para hoy' : 'Para el ' + x.fecha + (x.dias <= 3 ? ' ⏰' : ''));
+      if (TIPO === 'adulto' && x.quien) det.push(x.quien);
+      if (det.length) txt.appendChild(el('div', x.fecha && x.dias <= 0 ? 'coment' : 'nota', det.join(' · ')));
+      fila.appendChild(txt);
+      var b = el('button', 'btn-ok', '✔ Listo');
+      b.onclick = function () {
+        b.disabled = true;
+        google.script.run.withSuccessHandler(function (d) { alMarcar(d); aviso('¡Uno menos! ✔'); })
+          .withFailureHandler(error).marcarPendiente(K, T, x.fila, x.texto);
+      };
+      fila.appendChild(b);
+      c.appendChild(fila);
+    });
+    return c;
+  }
+
+  function formAgregarPendiente() {
+    var c = el('div', 'card');
+    c.appendChild(el('h2', '', '➕ Agregar pendiente'));
+    var txt = el('input'); txt.placeholder = 'Ej: sacar turno con la otorrino para Agus'; txt.className = 'campo';
+    var sel = el('select'); sel.className = 'campo';
+    ['Adultos', 'Lu', 'Martín', 'Chicos', 'Agus', 'Santi', 'Ro'].forEach(function (n) { var o = el('option', '', n); o.value = n; sel.appendChild(o); });
+    var fecha = el('input'); fecha.type = 'date'; fecha.className = 'campo';
+    var err = el('div', 'coment', '');
+    var b = el('button', 'btn-ok', 'Agregar');
+    txt.oninput = function () { err.textContent = ''; };
+    b.onclick = function () {
+      if (!txt.value.trim()) { err.textContent = 'Escribí qué hay que hacer'; return; }
+      b.disabled = true;
+      google.script.run.withSuccessHandler(function (d) { pintarMama(d); aviso('Pendiente agregado 📌'); })
+        .withFailureHandler(function (e) { b.disabled = false; error(e); }).agregarPendiente(K, T, txt.value, sel.value, fecha.value);
+    };
+    c.appendChild(txt);
+    var fila = el('div', 'fila-btn'); fila.appendChild(sel); fila.appendChild(fecha); c.appendChild(fila);
+    c.appendChild(el('div', 'nota', 'Quién lo tiene que hacer · fecha límite (opcional)'));
+    c.appendChild(err); c.appendChild(b);
+    return c;
+  }
+
+  function mostrar(v) {
+    var entero = Math.floor(v), medio = v - entero >= 0.5;
+    if (!medio) return String(entero);
+    return entero ? entero + '½' : '½';
+  }
+
+  // Achica la foto antes de mandarla (más rápido y ocupa menos)
+  document.getElementById('archivo').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f || !tareaElegida) return;
+    aviso('Mandando la foto… 📤', 20000);
+    var img = new Image();
+    var url = URL.createObjectURL(f);
+    img.onload = function () {
+      var max = 1024, w = img.width, h = img.height;
+      if (w > h && w > max) { h = Math.round(h * max / w); w = max; }
+      else if (h > max) { w = Math.round(w * max / h); h = max; }
+      var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      var data = cv.toDataURL('image/jpeg', 0.8);
+      google.script.run
+        .withSuccessHandler(function (d) { TAREA = ''; pintarChico(d); aviso('¡Foto enviada! Ahora la revisan 👀'); })
+        .withFailureHandler(error)
+        .enviarFoto(K, T, tareaElegida, data);
+    };
+    img.onerror = function () { error('No pude abrir la foto'); };
+    img.src = url;
+  });
+
+  // ---------- Página de Ro ----------
+  function cargarRo() {
+    google.script.run.withSuccessHandler(pintarRo).withFailureHandler(error).datosRo(K, T);
+  }
+
+  function pintarRo(d) {
+    app.innerHTML = '';
+    app.appendChild(el('h1', '', '¡Hola, Ro! 👋'));
+    app.appendChild(el('div', 'fecha', d.fecha));
+    var c = el('div', 'card');
+    c.appendChild(el('h2', '', '🧹 Tareas de hoy'));
+    if (!d.tareas.length) c.appendChild(el('div', 'vacio', 'Hoy no hay tareas anotadas.'));
+    d.tareas.forEach(function (x) {
+      var fila = el('div', 'tarea');
+      var txt = el('div', 'txt');
+      txt.appendChild(el('div', 'nom', x.tarea));
+      if (x.nota) txt.appendChild(el('div', 'nota', x.nota));
+      fila.appendChild(txt);
+      if (x.marcable) {
+        if (x.hecha) {
+          fila.appendChild(el('span', 'estado e-hecha', '✔ Hecha'));
+        } else {
+          var b = el('button', 'btn-ok', '✔ Hecha');
+          b.onclick = function () {
+            b.disabled = true;
+            google.script.run.withSuccessHandler(function (d) { pintarRo(d); aviso('¡Gracias, Ro!'); })
+              .withFailureHandler(error).marcarRo(K, T, x.tarea);
+          };
+          fila.appendChild(b);
+        }
+      }
+      c.appendChild(fila);
+    });
+    app.appendChild(c);
+
+    if (d.pendientes_unica.length) app.appendChild(seccionPendientes(d.pendientes_unica, pintarRo));
+  }
+
+  // ---------- Página de mamá y papá ----------
+  function cargarMama() {
+    google.script.run.withSuccessHandler(pintarMama).withFailureHandler(error).datosMama(K, T);
+  }
+
+  function pintarMama(d) {
+    app.innerHTML = '';
+    app.appendChild(el('h1', '', 'Hola, ' + d.adulto + ' 👋'));
+
+    var ct = el('div', 'card');
+    ct.appendChild(el('h2', '', '🏠 Tus tareas de hoy'));
+    if (!d.tareas.length) ct.appendChild(el('div', 'vacio', 'Nada para hoy 🙌'));
+    d.tareas.forEach(function (x) {
+      var fila = el('div', 'tarea' + (x.hecha ? ' hecha' : ''));
+      var txt = el('div', 'txt');
+      txt.appendChild(el('div', 'nom', x.tarea));
+      if (x.nota) txt.appendChild(el('div', 'nota', x.nota));
+      if (!x.solo) txt.appendChild(el('div', 'nota', 'De los dos'));
+      fila.appendChild(txt);
+      if (x.hecha) {
+        fila.appendChild(el('span', 'estado e-hecha', '✔ ' + (x.quien === d.adulto ? 'Hecha' : 'La hizo ' + x.quien)));
+      } else {
+        var b = el('button', 'btn-ok', '✔ Hecha');
+        b.onclick = function () {
+          b.disabled = true;
+          google.script.run.withSuccessHandler(pintarMama).withFailureHandler(error).marcarAdulto(K, T, x.tarea);
+        };
+        fila.appendChild(b);
+      }
+      ct.appendChild(fila);
+    });
+    app.appendChild(ct);
+    app.appendChild(seccionEspeciales(d));
+    if (d.canjes.length) app.appendChild(seccionCanjesAdulto(d.canjes));
+    app.appendChild(seccionPendientes(d.pendientes_unica, pintarMama));
+    app.appendChild(formAgregarPendiente());
+    app.appendChild(el('h2', '', '📷 Para revisar'));
+    var p = el('div', 'card');
+    p.appendChild(el('h2', '', '⭐ Puntos'));
+    d.puntos.forEach(function (x) {
+      p.appendChild(el('div', '', x.nombre + ': ' + x.saldo + ' para usar' + (x.enEspera ? ' · ' + x.enEspera + ' esperando OK' : '')));
+    });
+    app.appendChild(p);
+
+    if (!d.pendientes.length) {
+      app.appendChild(el('div', 'card vacio', 'No hay nada para revisar 🙌'));
+    }
+    d.pendientes.forEach(function (x) {
+      var c = el('div', 'card rev');
+      c.appendChild(el('h2', '', x.quien + ': ' + x.tarea));
+      c.appendChild(el('div', 'nota', x.cuando + ' · +' + x.puntos + ' puntos'));
+      if (x.conteo) {
+        var lista = el('div', 'lista-compra', 'Cargando lo que contó…');
+        c.appendChild(lista);
+        google.script.run.withSuccessHandler(function (res) {
+          lista.textContent = '';
+          if (!res) return;
+          lista.appendChild(el('div', 'nota', 'Contó ' + res.contados + ' productos. Habría que comprar:'));
+          if (!res.comprar.length) lista.appendChild(el('div', 'vacio', 'Nada 🙌'));
+          res.comprar.forEach(function (p) {
+            lista.appendChild(el('div', '', '• ' + p.producto + ': ' + p.cantidad + ' ' + p.unidad + '  (hay ' + mostrar(p.hay) + ')'));
+          });
+        }).withFailureHandler(error).resumenConteo(K, T, x.id);
+      } else {
+        var img = el('img'); img.alt = 'Cargando foto…'; c.appendChild(img);
+        google.script.run.withSuccessHandler(function (src) { if (src) img.src = src; }).fotoDe(K, T, x.id);
+      }
+      var fb = el('div', 'fila-btn');
+      var ok = el('button', 'btn-ok', '✅ Aprobar');
+      ok.onclick = function () {
+        ok.disabled = true;
+        google.script.run.withSuccessHandler(function (d) { pintarMama(d); aviso('Aprobada ⭐'); })
+          .withFailureHandler(error).resolver(K, T, x.id, 'aprobar', '');
+      };
+      var rv = el('button', 'btn-rev', '🔁 Pedir revisión');
+      rv.onclick = function () {
+        var com = prompt('¿Qué le falta? (lo va a ver en su pantalla)', '');
+        if (com === null) return;
+        rv.disabled = true;
+        google.script.run.withSuccessHandler(function (d) { pintarMama(d); aviso('Le pediste que la revise'); })
+          .withFailureHandler(error).resolver(K, T, x.id, 'revisar', com);
+      };
+      fb.appendChild(ok); fb.appendChild(rv); c.appendChild(fb);
+      app.appendChild(c);
+    });
+  }
+
+  if (TIPO === 'adulto') { cargarMama(); } else if (TIPO === 'ro') { cargarRo(); setInterval(cargarRo, 10 * 60 * 1000); } else if (TIPO === 'chico') {
+    cargarChico();
+    setInterval(cargarChico, 5 * 60 * 1000); // se actualiza sola cada 5 minutos
+  }
+</script>
+</body>
+</html>
