@@ -458,7 +458,12 @@
     b.onclick = function () {
       b.disabled = true;
       google.script.run
-        .withSuccessHandler(function (d) { pintarChico(d); aviso('¡Es tuya! Cuando termines, mandá la foto 📷'); })
+        .withSuccessHandler(function (d) {
+          pintarChico(d);
+          // La lista de compras no lleva foto: se abre directo el conteo
+          if (x.tarea === TAREA_COMPRAS) { TAREA = ''; abrirConteo(); }
+          else aviso('¡Es tuya! Cuando termines, mandá la foto 📷');
+        })
         .withFailureHandler(function (e) { error(e); cargarChico(); }).tomarTarea(K, T, x.tarea);
     };
     return b;
