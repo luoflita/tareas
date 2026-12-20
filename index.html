@@ -245,16 +245,6 @@
 
     app.appendChild(seccionCanje(d.puntos));
 
-    var a = el('div', 'card');
-    a.appendChild(el('h2', '', '📅 Lo que viene'));
-    if (!d.agenda.length) a.appendChild(el('div', 'vacio', 'Nada anotado para estos días.'));
-    d.agenda.forEach(function (x) {
-      var f = el('div', 'ag');
-      f.appendChild(el('div', 'cuando', x.cuando));
-      f.appendChild(el('div', '', x.titulo));
-      a.appendChild(f);
-    });
-    app.appendChild(a);
 
   }
 
