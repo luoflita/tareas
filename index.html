@@ -67,6 +67,7 @@
   body.esperando button { cursor:progress; }
   @keyframes esperando { from { background-position:200% 0; } to { background-position:0 0; } }
   .aviso-tomada { background:#eef3ff; border-radius:12px; padding:10px 12px; margin-bottom:8px; font-size:15px; }
+  .monto { width:130px; margin:0; padding:8px 10px; text-align:right; }
   .col-btn { display:flex; flex-direction:column; gap:6px; align-items:stretch; }
   .btn-soltar { background:transparent; color:var(--suave); font-size:14px; padding:4px 8px; }
   .mia { background:#eef3ff; border-radius:14px; padding-left:8px; padding-right:8px; }
@@ -708,15 +709,24 @@
       if (x.nota) txt.appendChild(el('div', 'nota', x.nota));
       if (!x.solo) txt.appendChild(el('div', 'nota', 'De los dos'));
       fila.appendChild(txt);
+      if (x.pago && x.montoAnterior && !x.hecha) txt.appendChild(el('div', 'nota', 'Mes pasado: $' + x.montoAnterior));
       if (x.hecha) {
-        fila.appendChild(el('span', 'estado e-hecha', '✔ ' + (x.quien === d.adulto ? 'Hecha' : 'La hizo ' + x.quien)));
+        fila.appendChild(el('span', 'estado e-hecha', '✔ ' + (x.quien === d.adulto ? 'Hecha' : 'La hizo ' + x.quien) + (x.monto ? ' · $' + x.monto : '')));
       } else {
+        var col = el('div', 'col-btn');
+        var monto = null;
+        if (x.pago) {
+          monto = el('input'); monto.className = 'campo monto'; monto.setAttribute('inputmode', 'decimal'); monto.placeholder = '$ monto';
+          col.appendChild(monto);
+        }
         var b = el('button', 'btn-ok', '✔ Hecha');
         b.onclick = function () {
           b.disabled = true;
-          google.script.run.withSuccessHandler(pintarMama).withFailureHandler(error).marcarAdulto(K, T, x.tarea);
+          google.script.run.withSuccessHandler(pintarMama).withFailureHandler(function (e) { b.disabled = false; error(e); })
+            .marcarAdulto(K, T, x.tarea, monto ? monto.value : '');
         };
-        fila.appendChild(b);
+        col.appendChild(b);
+        fila.appendChild(col);
       }
       ct.appendChild(fila);
     });
