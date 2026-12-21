@@ -113,6 +113,17 @@
   .fecha-campo { flex:1; font-size:13px; color:#777; display:flex; flex-direction:column; gap:2px; }
   .mas-adelante summary { font-weight:700; font-size:17px; cursor:pointer; }
   .mas-adelante .tarea:first-of-type { margin-top:8px; }
+  .regalo { text-align:center; background:linear-gradient(#fff7e0, #fff); overflow:hidden; }
+  .r-caja { position:relative; display:inline-block; cursor:pointer; animation:salta 1.4s ease-in-out infinite; }
+  .r-caja svg { display:block; }
+  .r-caja .r-tapa { transform-origin:100px 88px; transition:transform .6s ease-in; }
+  .r-caja.abriendo { animation:sacude .9s ease-in-out; }
+  .r-caja.abierto .r-tapa { transform:translate(0, -70px) rotate(-25deg); opacity:0; transition:transform .6s, opacity .6s .3s; }
+  .r-grande { font-size:22px; font-weight:900; color:var(--naranja); margin:4px 0; }
+  .confeti { position:absolute; top:45%; width:9px; height:14px; border-radius:2px; animation:confeti 1.6s ease-out forwards; }
+  @keyframes salta { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-8px) } }
+  @keyframes sacude { 0%,100% { transform:rotate(0) } 20% { transform:rotate(-8deg) } 40% { transform:rotate(8deg) } 60% { transform:rotate(-6deg) } 80% { transform:rotate(6deg) } }
+  @keyframes confeti { 0% { transform:translate(0,0) rotate(0); opacity:1 } 100% { transform:translate(var(--dx), -150px) rotate(540deg); opacity:0 } }
   .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0 4px; }
   .tab { padding:6px 12px; border-radius:99px; background:#f3ece2; font-size:15px; }
   .tab.on { background:var(--tinta); color:#fff; }
@@ -497,6 +508,7 @@
     app.innerHTML = '';
     app.appendChild(el('h1', '', '¡Hola, ' + d.nombre + '! 👋'));
     app.appendChild(el('div', 'fecha', d.fecha));
+    if (d.regalo) app.appendChild(tarjetaRegalo(d.regalo));
 
     var p = el('div', 'card puntos');
     p.appendChild(el('div', 'num', '⭐ ' + d.puntos.saldo));
@@ -513,7 +525,7 @@
     lleno.style.width = Math.min(Math.round(100 * d.puntos.semana / Math.max(d.puntos.record, 1)), 100) + '%';
     barra.appendChild(lleno); r.appendChild(barra);
     var falta = d.puntos.record + 1 - d.puntos.semana;
-    r.appendChild(el('div', 'nota', falta > 0 ? '¡Te faltan ' + falta + ' para romper tu récord!' : '¡Ya superaste tu récord! El lunes te llega el premio 🎁'));
+    r.appendChild(el('div', 'nota', falta > 0 ? '¡Te faltan ' + falta + ' para romper tu récord!' : '¡Ya superaste tu récord! El lunes te espera un regalo 🎁'));
     app.appendChild(r);
 
     // Si vino desde el widget tocando una tarea, la mostramos primero
@@ -895,6 +907,48 @@
       fila.appendChild(b);
       c.appendChild(fila);
     });
+    return c;
+  }
+
+  // ---------- Regalo por superar el récord ----------
+  var CAJA = '<svg viewBox="0 0 200 190" width="170" height="160">' +
+    '<g class="r-cuerpo"><rect x="30" y="80" width="140" height="100" rx="10" fill="#ff8a65"/>' +
+    '<rect x="88" y="80" width="24" height="100" fill="#ffd54f"/></g>' +
+    '<g class="r-tapa"><rect x="20" y="58" width="160" height="30" rx="8" fill="#ff7043"/>' +
+    '<rect x="88" y="58" width="24" height="30" fill="#ffca28"/>' +
+    '<path d="M100 58 C70 20 40 40 62 56 Z M100 58 C130 20 160 40 138 56 Z" fill="#ffca28" stroke="#f9a825" stroke-width="3"/></g></svg>';
+  function tarjetaRegalo(g) {
+    var c = el('div', 'card regalo');
+    c.appendChild(el('h2', '', '🎁 ¡Tenés un regalo!'));
+    var caja = el('div', 'r-caja');
+    caja.innerHTML = CAJA;
+    c.appendChild(caja);
+    var txt = el('div', 'nota', 'Tocalo para abrirlo');
+    c.appendChild(txt);
+    var abierto = false;
+    caja.onclick = function () {
+      if (abierto) return;
+      abierto = true;
+      caja.classList.add('abriendo');
+      setTimeout(function () {
+        caja.classList.add('abierto');
+        for (var i = 0; i < 24; i++) {
+          var p = el('span', 'confeti');
+          p.style.left = (10 + Math.random() * 80) + '%';
+          p.style.background = ['#ff7043', '#ffca28', '#66bb6a', '#42a5f5', '#ab47bc'][i % 5];
+          p.style.animationDelay = (Math.random() * 0.3) + 's';
+          p.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
+          caja.appendChild(p);
+        }
+        c.querySelector('h2').textContent = '🎉 ¡+' + g.puntos + ' puntos!';
+        txt.innerHTML = '';
+        txt.appendChild(el('div', 'r-grande', 'Superaste tu récord'));
+        txt.appendChild(el('div', '', 'La semana pasada hiciste ' + g.hizo + ' puntos y tu récord era ' + g.record + '. ¡Ese es tu nuevo récord!'));
+        google.script.run.withSuccessHandler(function (nuevo) {
+          setTimeout(function () { pintarSegun(nuevo); }, 4000);
+        }).withFailureHandler(error).abrirRegalo(K, T);
+      }, 900);
+    };
     return c;
   }
 
