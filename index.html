@@ -124,6 +124,7 @@
   @keyframes salta { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-8px) } }
   @keyframes sacude { 0%,100% { transform:rotate(0) } 20% { transform:rotate(-8deg) } 40% { transform:rotate(8deg) } 60% { transform:rotate(-6deg) } 80% { transform:rotate(6deg) } }
   @keyframes confeti { 0% { transform:translate(0,0) rotate(0); opacity:1 } 100% { transform:translate(var(--dx), -150px) rotate(540deg); opacity:0 } }
+  .juego-hoy { background:#eef7ff; border-radius:12px; padding:10px 12px; margin-bottom:8px; }
   .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0 4px; }
   .tab { padding:6px 12px; border-radius:99px; background:#f3ece2; font-size:15px; }
   .tab.on { background:var(--tinta); color:#fff; }
@@ -604,7 +605,7 @@
       app.appendChild(ce);
     }
 
-    app.appendChild(seccionCanje(d.puntos));
+    app.appendChild(seccionCanje(d.puntos, d.juego));
 
 
   }
@@ -765,14 +766,20 @@
   }
 
   // ---------- Canjes ----------
-  function seccionCanje(p) {
+  function seccionCanje(p, juego) {
     var c = el('div', 'card');
     c.appendChild(el('h2', '', '🎁 Canjear puntos'));
+    if (juego && (juego.comprados || juego.jugados)) {
+      var j = el('div', 'juego-hoy');
+      j.appendChild(el('div', 'nom', '🎮 Te quedan ' + juego.restantes + ' min de juego hoy'));
+      j.appendChild(el('div', 'nota', 'Compraste ' + juego.comprados + ' min · jugaste ' + juego.jugados + ' min'));
+      c.appendChild(j);
+    }
     p.pedidos.forEach(function (x) {
       var fila = el('div', 'tarea');
       var txt = el('div', 'txt');
       txt.appendChild(el('div', 'nom', x.motivo));
-      txt.appendChild(el('div', 'nota', '⏳ Esperando el OK' + (x.tipo === 'Tablet' ? '' : ' (te dicen cuántos puntos son)')));
+      txt.appendChild(el('div', 'nota', '⏳ Esperando el OK (te dicen cuántos puntos son)'));
       fila.appendChild(txt);
       var b = el('button', 'btn-soltar', 'Cancelar');
       b.onclick = function () {
@@ -785,7 +792,7 @@
     });
     c.appendChild(el('div', 'nota', 'Tenés ' + p.disponible + ' puntos para canjear.'));
 
-    c.appendChild(el('div', 'sub', '📱 Tiempo de tablet'));
+    c.appendChild(el('div', 'sub', '🎮 Minutos de juego'));
     var op = el('div', 'opciones');
     [15, 30, 45, 60, 90].forEach(function (m) {
       var b = el('button', 'btn-op', m + ' min');
@@ -793,12 +800,13 @@
       b.onclick = function () {
         if (m > p.disponible) { aviso('Te faltan ' + (m - p.disponible) + ' puntos para ' + m + ' minutos'); return; }
         b.disabled = true;
-        google.script.run.withSuccessHandler(function (d) { pintarChico(d); aviso('¡Pedido! Cuando te den el OK, se activa en la tablet 📱'); })
+        google.script.run.withSuccessHandler(function (d) { pintarChico(d); aviso('¡Listo! Tenés ' + m + ' minutos más de juego para hoy 🎮'); })
           .withFailureHandler(function (e) { b.disabled = false; error(e); }).pedirCanje(K, T, 'tablet', m, '');
       };
       op.appendChild(b);
     });
     c.appendChild(op);
+    c.appendChild(el('div', 'nota', 'Se activan al toque (puede tardar unos minutos en llegar a la tablet). Lo que no juegues hoy vuelve a tus puntos mañana.'));
 
     c.appendChild(el('div', 'sub', '🖨️ Impresión 3D'));
     var txt = el('input'); txt.className = 'campo'; txt.placeholder = '¿Qué querés imprimir? (nombre o link)';
@@ -949,6 +957,30 @@
         }).withFailureHandler(error).abrirRegalo(K, T);
       }, 900);
     };
+    return c;
+  }
+
+  // ---------- Apps nuevas que usaron los chicos: ¿son juego? ----------
+  function seccionApps(lista) {
+    var c = el('div', 'card');
+    c.appendChild(el('h2', '', '🎮 ¿Es juego?'));
+    c.appendChild(el('div', 'nota', 'Apps nuevas que usaron los chicos. Si es juego, gasta sus minutos de juego.'));
+    lista.forEach(function (x) {
+      var f = el('div', 'tarea'); var t = el('div', 'txt');
+      t.appendChild(el('div', 'nom', x.nombre));
+      if (x.quien) t.appendChild(el('div', 'nota', 'La usó: ' + x.quien));
+      f.appendChild(t);
+      [['Es juego', true], ['No', false]].forEach(function (op) {
+        var b = el('button', op[1] ? 'btn-ok' : 'btn-soltar', op[0]);
+        b.onclick = function () {
+          optimista(function () { quitarDe(lista, function (y) { return y === x; }); }, function (ok, err) {
+            google.script.run.withSuccessHandler(ok).withFailureHandler(err).clasificarApp(K, T, x.nombre, op[1]);
+          }, op[1] ? x.nombre + ': es juego 🎮' : x.nombre + ': no es juego');
+        };
+        f.appendChild(b);
+      });
+      c.appendChild(f);
+    });
     return c;
   }
 
@@ -1197,7 +1229,7 @@
 
   function pintarMama(d) {
     ultimoMama = d;
-    completar(d, { pendientes: [], canjes: [], tareas: [], pendientes_unica: [], pendientes_futuros: [], agenda: [], compras: { items: [], conteo: '' },
+    completar(d, { pendientes: [], canjes: [], tareas: [], pendientes_unica: [], pendientes_futuros: [], agenda: [], apps_nuevas: [], compras: { items: [], conteo: '' },
       especiales: [], tareasChicos: [], puntos: [] });
     app.innerHTML = '';
     app.appendChild(el('h1', '', 'Hola, ' + d.adulto + ' 👋'));
@@ -1303,6 +1335,7 @@
       });
       app.appendChild(ag);
     }
+    if (d.apps_nuevas.length) app.appendChild(seccionApps(d.apps_nuevas));
     app.appendChild(seccionTodos());
     if (d.pendientes_futuros.length) {
       var mas = el('details', 'card mas-adelante');
