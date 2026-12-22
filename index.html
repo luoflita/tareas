@@ -774,8 +774,8 @@
     c.appendChild(el('h2', '', '🎁 Canjear puntos'));
     if (juego && (juego.comprados || juego.jugados)) {
       var j = el('div', 'juego-hoy');
-      j.appendChild(el('div', 'nom', '🎮 Te quedan ' + juego.restantes + ' min de juego hoy'));
-      j.appendChild(el('div', 'nota', 'Compraste ' + juego.comprados + ' min · jugaste ' + juego.jugados + ' min'));
+      j.appendChild(el('div', 'nom', '🎮 Te quedan ' + juego.restantes + ' min de juego'));
+      j.appendChild(el('div', 'nota', 'Hoy jugaste ' + (juego.hoy || 0) + ' min · lo que no uses queda para otro día'));
       c.appendChild(j);
     }
     p.pedidos.forEach(function (x) {
@@ -803,7 +803,7 @@
       b.onclick = function () {
         if (m > p.disponible) { aviso('Te faltan ' + (m - p.disponible) + ' puntos para ' + m + ' minutos'); return; }
         b.disabled = true;
-        google.script.run.withSuccessHandler(function (d) { pintarChico(d); aviso('¡Listo! Tenés ' + m + ' minutos más de juego para hoy 🎮'); })
+        google.script.run.withSuccessHandler(function (d) { pintarChico(d); aviso('¡Listo! Tenés ' + m + ' minutos más de juego 🎮'); })
           .withFailureHandler(function (e) { b.disabled = false; error(e); }).pedirCanje(K, T, 'tablet', m, '');
       };
       op.appendChild(b);
