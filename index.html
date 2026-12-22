@@ -192,6 +192,7 @@
   var app = document.getElementById('app');
   var tareaElegida = null;
   var TAREA_COMPRAS = 'Armar la lista de compras';
+  function esCompras(t) { return String(t).replace(/^⭐\s*/, '').trim() === TAREA_COMPRAS; }
   var ultimoDato = null;
 
   function el(tag, cls, txt) {
@@ -617,7 +618,9 @@
     google.script.run.withSuccessHandler(pintarConteo).withFailureHandler(error).productosParaContar(K, T);
   }
 
+  var contando = false; // mientras cuenta, la página no se recarga sola
   function pintarConteo(productos) {
+    contando = true;
     app.innerHTML = '';
     window.scrollTo(0, 0);
     app.appendChild(el('h1', '', '🛒 ¿Qué hay en casa?'));
@@ -656,7 +659,7 @@
     var err = el('div', 'coment', '');
     var fb = el('div', 'fila-btn');
     var volver = el('button', 'btn-rev', 'Volver');
-    volver.onclick = function () { if (ultimoDato) pintarChico(ultimoDato); else cargarChico(); };
+    volver.onclick = function () { contando = false; if (ultimoDato) pintarChico(ultimoDato); else cargarChico(); };
     var enviar = el('button', 'btn-ok', 'Mandar la lista ✅');
     enviar.onclick = function () {
       var sin = productos.filter(function (x) { return conteo[x.producto] === undefined; });
@@ -664,7 +667,7 @@
       err.textContent = '';
       aviso('Mandando… 📤', 15000);
       google.script.run
-        .withSuccessHandler(function (d) { conteo = {}; TAREA = ''; pintarChico(d); aviso('¡Lista enviada! Ahora la revisan 👀'); })
+        .withSuccessHandler(function (d) { contando = false; conteo = {}; TAREA = ''; pintarChico(d); aviso('¡Lista enviada! Ahora la revisan 👀'); })
         .withFailureHandler(error).enviarConteo(K, T, conteo);
     };
     fb.appendChild(volver); fb.appendChild(enviar);
@@ -864,7 +867,7 @@
   function botonTomar(x, clase, texto) {
     var b = el('button', clase, texto);
     b.onclick = function () {
-      if (x.tarea === TAREA_COMPRAS) {
+      if (esCompras(x.tarea)) {
         // La lista de compras no lleva foto: se abre directo el conteo
         x.estado = 'tomada'; TAREA = '';
         google.script.run.withSuccessHandler(function (d) { ultimoDato = d; }).withFailureHandler(function (e) { error(e); cargarChico(); })
@@ -881,7 +884,7 @@
 
   function botonTerminar(x, clase, grande) {
     var b;
-    if (x.tarea === TAREA_COMPRAS) {
+    if (esCompras(x.tarea)) {
       b = el('button', clase, x.estado === 'revisar' ? '🛒 Contar de nuevo' : (grande ? '🛒 Empezar a contar' : '🛒 Contar'));
       b.onclick = abrirConteo;
     } else {
@@ -1366,7 +1369,7 @@
   if (TIPO === 'cocina') { iniciarCocina(); }
   else if (TIPO === 'adulto') { cargarMama(); } else if (TIPO === 'ro') { cargarRo(); setInterval(cargarRo, 10 * 60 * 1000); } else if (TIPO === 'chico') {
     cargarChico();
-    setInterval(cargarChico, 5 * 60 * 1000); // se actualiza sola cada 5 minutos
+    setInterval(function () { if (!contando) cargarChico(); }, 5 * 60 * 1000); // se actualiza sola cada 5 minutos
   }
 </script>
 </body>
