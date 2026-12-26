@@ -772,7 +772,12 @@
   function seccionCanje(p, juego) {
     var c = el('div', 'card');
     c.appendChild(el('h2', '', '🎁 Canjear puntos'));
-    if (juego && (juego.comprados || juego.jugados)) {
+    if (juego && juego.castigado) {
+      var sc = el('div', 'juego-hoy');
+      sc.appendChild(el('div', 'nom', '🚫 Sin tablet hasta el ' + juego.castigo_hasta));
+      sc.appendChild(el('div', 'nota', 'Tus puntos y tus minutos quedan guardados para después 💾'));
+      c.appendChild(sc);
+    } else if (juego && (juego.comprados || juego.jugados)) {
       var j = el('div', 'juego-hoy');
       j.appendChild(el('div', 'nom', '🎮 Te quedan ' + juego.restantes + ' min de juego'));
       j.appendChild(el('div', 'nota', 'Hoy jugaste ' + (juego.hoy || 0) + ' min · lo que no uses queda para otro día'));
@@ -960,6 +965,56 @@
         }).withFailureHandler(error).abrirRegalo(K, T);
       }, 900);
     };
+    return c;
+  }
+
+  // ---------- Sin tablet (castigo) ----------
+  var castigoAbierto = false;
+  function seccionCastigo(lista) {
+    var c = el('details', 'card mas-adelante');
+    var activos = lista.filter(function (x) { return x.hasta; });
+    if (castigoAbierto || activos.length) c.open = true;
+    c.appendChild(el('summary', '', '🚫 Sin tablet' + (activos.length ? ' (' + activos.map(function (x) { return x.nombre; }).join(', ') + ')' : '')));
+    c.addEventListener('toggle', function () { castigoAbierto = c.open; });
+    c.appendChild(el('div', 'nota', 'La tablet queda bloqueada. No pierden puntos ni minutos: los guardan para después.'));
+    var listo = function (msg) { return function () { aviso(msg); cargarMama(); }; };
+    lista.forEach(function (x) {
+      var f = el('div', 'tarea'); var t = el('div', 'txt');
+      t.appendChild(el('div', 'nom', x.nombre));
+      t.appendChild(el('div', 'nota', x.hasta ? '🚫 Sin tablet hasta el ' + x.hasta + ' (se desbloquea al día siguiente a las 8)' : 'Con tablet'));
+      f.appendChild(t);
+      if (x.hasta) {
+        var lev = el('button', 'btn-soltar', 'Levantar');
+        lev.onclick = function () {
+          lev.disabled = true;
+          google.script.run.withSuccessHandler(listo(x.nombre + ' vuelve a tener tablet'))
+            .withFailureHandler(function (e) { lev.disabled = false; error(e); }).levantarCastigo(K, T, x.chico);
+        };
+        f.appendChild(lev);
+        c.appendChild(f);
+      } else {
+        c.appendChild(f);
+        var caja = el('div', 'caja-pausa');
+        var hoyB = el('button', 'btn-ok', 'Hoy');
+        var fecha = campoFecha();
+        var hastaB = el('button', 'btn-ok', 'Hasta esa fecha');
+        var err = el('div', 'coment', '');
+        hoyB.onclick = function () {
+          hoyB.disabled = true;
+          google.script.run.withSuccessHandler(listo(x.nombre + ': hoy sin tablet 🚫'))
+            .withFailureHandler(function (e) { hoyB.disabled = false; error(e); }).castigar(K, T, x.chico, '');
+        };
+        hastaB.onclick = function () {
+          var iso = fecha.iso();
+          if (!iso) { err.textContent = 'Poné la fecha (dd/mm/aaaa)'; return; }
+          hastaB.disabled = true;
+          google.script.run.withSuccessHandler(listo(x.nombre + ': sin tablet hasta el ' + fecha.value + ' 🚫'))
+            .withFailureHandler(function (e) { hastaB.disabled = false; error(e); }).castigar(K, T, x.chico, iso);
+        };
+        var fila = el('div', 'fila-btn'); fila.appendChild(hoyB); fila.appendChild(fecha); fila.appendChild(hastaB);
+        caja.appendChild(fila); caja.appendChild(err); c.appendChild(caja);
+      }
+    });
     return c;
   }
 
@@ -1339,6 +1394,7 @@
       app.appendChild(ag);
     }
     if (d.apps_nuevas.length) app.appendChild(seccionApps(d.apps_nuevas));
+    if (d.castigos) app.appendChild(seccionCastigo(d.castigos));
     app.appendChild(seccionTodos());
     if (d.pendientes_futuros.length) {
       var mas = el('details', 'card mas-adelante');
