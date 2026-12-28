@@ -143,6 +143,69 @@
   .grande { width:100%; font-size:22px; padding:16px; margin-top:12px; }
   .fila-btn button { flex:1; }
   .vacio { color:var(--suave); }
+  /* Tablero de los adultos */
+  body.tablero main { max-width:1200px; }
+  .tb-cab { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:10px; }
+  .tb-fecha { color:var(--suave); font-weight:700; font-size:15px; }
+  .tb-fecha::first-letter { text-transform:uppercase; }
+  .tb-alertas { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin:16px 0 4px; }
+  .tb-alerta { display:flex; align-items:center; gap:12px; background:#fff; border-radius:20px; padding:14px 16px; text-align:left;
+    box-shadow:0 3px 0 rgba(0,0,0,.06); border:2px solid transparent; color:var(--tinta); font-weight:700; }
+  .tb-alerta .ico { width:48px; height:48px; border-radius:14px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .tb-alerta .txt { flex:1; }
+  .tb-alerta .n { font-size:28px; font-weight:900; line-height:1; }
+  .tb-alerta .l { font-size:15px; color:var(--suave); }
+  .tb-alerta .ir { font-weight:800; font-size:15px; }
+  .tb-alerta.cero { opacity:.55; box-shadow:none; cursor:default; }
+  .tb-alerta.abierta { box-shadow:0 0 0 3px currentColor inset; }
+  .a-fotos { border-color:#ffd27a; } .a-fotos .ico { background:#fff1c9; color:#b36b00; } .a-fotos .ir { color:#b36b00; }
+  .a-apps { border-color:#c9dcff; } .a-apps .ico { background:#eaf1ff; color:#2b6fd6; } .a-apps .ir { color:#2b6fd6; }
+  .a-canjes { border-color:#f3d0e4; } .a-canjes .ico { background:#fdebf5; color:#b03a7e; } .a-canjes .ir { color:#b03a7e; }
+  .tb-cuerpo { display:flex; flex-wrap:wrap; gap:18px; align-items:flex-start; margin-top:14px; }
+  .tb-agenda { flex:999 1 520px; min-width:0; margin:0; }
+  .tb-chicos { flex:1 1 300px; min-width:0; display:flex; flex-direction:column; gap:12px; }
+  .tb-chicos .card { margin:0; }
+  .tb-tit { font-size:21px; margin:4px 0 0; }
+  .tb-agcab { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; }
+  .tb-agcab h2 { margin:0; }
+  .tb-acciones { display:flex; gap:8px; flex-wrap:wrap; }
+  .btn-borde { background:#fff; border:2px solid #e6dccd; color:var(--tinta); padding:10px 14px; }
+  .tb-grupo { font-size:13px; font-weight:800; color:var(--suave); text-transform:uppercase; letter-spacing:.6px; margin:16px 0 0; }
+  .tb-grupo + .tarea { border-top:none; }
+  .tb-item .cuando { width:62px; font-weight:900; font-size:15px; line-height:1.15; flex-shrink:0; }
+  .tb-item .cuando small { display:block; font-weight:700; color:var(--suave); font-size:13px; }
+  .tb-item .cuando.rojo { color:var(--rojo); }
+  .tb-punto { width:10px; height:10px; border-radius:50%; background:var(--azul); flex-shrink:0; }
+  .tb-punto.pend { background:var(--verde); } .tb-punto.tarea-p { background:var(--amarillo); }
+  .tb-form { margin-top:12px; }
+  .tb-chico .cab { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
+  .tb-chico .nombre { font-size:20px; font-weight:900; }
+  .tb-chico.castigado { border:2px solid #f5c2c0; }
+  .tb-chip { font-size:13px; font-weight:800; border-radius:99px; padding:4px 10px; white-space:nowrap; }
+  .chip-ok { background:#e6f6ee; color:#1f7a50; } .chip-no { background:#fde8e7; color:#a93226; }
+  .tb-nums { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+  .tb-num { border-radius:16px; padding:10px 12px; font-size:14px; font-weight:700; }
+  .tb-num b { display:block; font-size:28px; font-weight:900; line-height:1.1; color:var(--tinta); }
+  .n-pts { background:#fff1c9; color:#6b5300; } .n-min { background:#eaf1ff; color:#1d4f9e; }
+  .tb-det { margin-top:10px; }
+  .tb-herr { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+  .tb-btn { border-radius:18px; padding:14px 10px; min-height:96px; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:6px; font-size:15px; color:var(--tinta); text-align:center; }
+  .tb-btn.activo { box-shadow:0 0 0 3px var(--tinta) inset; }
+  .h-esp { background:#fff4d6; } .h-tab { background:#fde8e7; } .h-ro { background:#e6f6ee; }
+  .h-todos { background:#eaf1ff; } .h-compras { background:#f3ecff; } .h-pts { background:#f4efe8; }
+  #tb-panel { scroll-margin-top:12px; }
+  .tb-det { font-size:15px; }
+  @media (max-width:600px) {
+    .tb-alertas { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+    .tb-alerta { flex-direction:column; align-items:flex-start; gap:6px; padding:10px; border-radius:16px; }
+    .tb-alerta .ico { width:36px; height:36px; border-radius:10px; }
+    .tb-alerta .ir { display:none; }
+    .tb-alerta .l { font-size:13px; line-height:1.2; }
+    .tb-item .cuando { width:50px; font-size:14px; }
+    .tb-item .tb-punto { display:none; }
+    .tb-item .btn-ok { padding:10px 12px; font-size:15px; }
+  }
 </style>
 </head>
 <body>
@@ -1190,7 +1253,7 @@
       if (!txt.value.trim()) { err.textContent = 'Escribí qué hay que hacer'; return; }
       if (desde.iso() === null || fecha.iso() === null) { err.textContent = 'Revisá la fecha: tiene que ser dd/mm/aaaa'; return; }
       b.disabled = true;
-      google.script.run.withSuccessHandler(function (d) { pintarMama(d); aviso('Pendiente agregado 📌'); })
+      google.script.run.withSuccessHandler(function (d) { tb.panel = null; pintarMama(d); aviso('Pendiente agregado 📌'); })
         .withFailureHandler(function (e) { b.disabled = false; error(e); }).agregarPendiente(K, T, txt.value, sel.value, fecha.iso(), desde.iso());
     };
     c.appendChild(txt);
@@ -1285,142 +1348,418 @@
     return d;
   }
 
+  // ---------- Tablero de los adultos ----------
+  var tb = { panel: null };
+  var ICONOS = {
+    camara: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    joystick: '<rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 10.5v4M6 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="17.5" cy="13.5" r="1"/>',
+    regalo: '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9c2 0 6 1 6-1.5S14 5 12 9"/>',
+    estrella: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',
+    tablet: '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M4 4l16 16"/>',
+    escoba: '<path d="M5 21l6-6M14 4l6 6-7 7-6-6z"/><path d="M3 21h6"/>',
+    lista: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
+    carrito: '<path d="M3 4h2l2.4 11h10.2L20 7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+    medalla: '<circle cx="12" cy="9" r="5"/><path d="M9 13.5L7.5 21l4.5-2.5 4.5 2.5-1.5-7.5"/>'
+  };
+  function icono(nombre, cls, color) {
+    var s = el('span', cls || '');
+    s.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="' + (color || 'currentColor') +
+      '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONOS[nombre] + '</svg>';
+    return s;
+  }
+  function abrirPanel(p) {
+    tb.panel = tb.panel === p ? null : p;
+    if (p === 'tablet') castigoAbierto = true;
+    if (p === 'todos') todos.abierto = true;
+    pintarMama(ultimoMama);
+    if (tb.panel) setTimeout(function () {
+      var e = document.getElementById('tb-panel');
+      if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }
+  function enPanel(nodo) { nodo.id = 'tb-panel'; return nodo; }
+
   function pintarMama(d) {
     ultimoMama = d;
     completar(d, { pendientes: [], canjes: [], tareas: [], pendientes_unica: [], pendientes_futuros: [], agenda: [], apps_nuevas: [], compras: { items: [], conteo: '' },
-      especiales: [], tareasChicos: [], puntos: [] });
+      especiales: [], tareasChicos: [], puntos: [], chicos: [], calendarios: [], fecha: '' });
+    document.body.classList.add('tablero');
     app.innerHTML = '';
-    app.appendChild(el('h1', '', 'Hola, ' + d.adulto + ' 👋'));
 
-    // 1. Lo que espera una respuesta: fotos y canjes
-    if (d.pendientes.length) app.appendChild(el('h2', '', '📷 Para revisar (' + d.pendientes.length + ')'));
-    d.pendientes.forEach(function (x) {
-      var c = el('div', 'card rev');
-      c.appendChild(el('h2', '', x.quien + ': ' + x.tarea));
-      c.appendChild(el('div', 'nota', x.cuando + ' · +' + x.puntos + ' puntos'));
-      if (x.conteo) {
-        var lista = el('div', 'lista-compra', 'Cargando lo que contó…');
-        c.appendChild(lista);
-        var mostrarConteo = function (res) {
-          conteoCache[x.id] = res;
-          lista.textContent = '';
-          if (!res) return;
-          lista.appendChild(el('div', 'nota', 'Contó ' + res.contados + ' productos. Habría que comprar:'));
-          if (!res.comprar.length) lista.appendChild(el('div', 'vacio', 'Nada 🙌'));
-          res.comprar.forEach(function (p) {
-            lista.appendChild(el('div', '', '• ' + p.producto + ': ' + p.cantidad + ' ' + p.unidad + '  (hay ' + mostrar(p.hay) + ')'));
-          });
-        };
-        if (conteoCache[x.id] !== undefined) mostrarConteo(conteoCache[x.id]);
-        else google.script.run.withSuccessHandler(mostrarConteo).withFailureHandler(error).resumenConteo(K, T, x.id);
-      } else {
-        var img = el('img'); img.alt = 'Cargando foto…'; c.appendChild(img);
-        if (fotoCache[x.id]) img.src = fotoCache[x.id];
-        else google.script.run.withSuccessHandler(function (src) { if (src) { fotoCache[x.id] = src; img.src = src; } }).fotoDe(K, T, x.id);
-      }
-      var fb = el('div', 'fila-btn');
-      var ok = el('button', 'btn-ok', '✅ Aprobar');
-      ok.onclick = function () {
-        optimista(function () { quitarDe(d.pendientes, function (y) { return y === x; }); }, function (ok2, err) {
-          google.script.run.withSuccessHandler(ok2).withFailureHandler(err).resolver(K, T, x.id, 'aprobar', '');
-        }, 'Aprobada ⭐');
-      };
-      var rv = el('button', 'btn-rev', '🔁 Pedir revisión');
-      rv.onclick = function () {
-        var com = prompt('¿Qué le falta? (lo va a ver en su pantalla)', '');
-        if (com === null) return;
-        optimista(function () { quitarDe(d.pendientes, function (y) { return y === x; }); }, function (ok2, err) {
-          google.script.run.withSuccessHandler(ok2).withFailureHandler(err).resolver(K, T, x.id, 'revisar', com);
-        }, 'Le pediste que la revise');
-      };
-      var rz = el('button', 'btn-rev', '✖ Rechazar');
-      rz.onclick = function () {
-        var com = prompt('¿Por qué no cuenta? (opcional, lo va a ver en su pantalla)', '');
-        if (com === null) return;
-        optimista(function () { quitarDe(d.pendientes, function (y) { return y === x; }); }, function (ok2, err) {
-          google.script.run.withSuccessHandler(ok2).withFailureHandler(err).resolver(K, T, x.id, 'rechazar', com);
-        }, 'Rechazada: no suma puntos');
-      };
-      rv.textContent = '🔁 Revisar';
-      fb.appendChild(ok); fb.appendChild(rv); fb.appendChild(rz); c.appendChild(fb);
-      app.appendChild(c);
-    });
-    if (d.canjes.length) app.appendChild(seccionCanjesAdulto(d.canjes));
+    var cab = el('div', 'tb-cab'); var hd = el('div', '');
+    if (d.fecha) hd.appendChild(el('div', 'tb-fecha', d.fecha));
+    hd.appendChild(el('h1', '', 'Hola, ' + d.adulto));
+    cab.appendChild(hd); app.appendChild(cab);
 
-    // 2. Sus tareas y pendientes
-    var ct = el('div', 'card');
-    ct.appendChild(el('h2', '', '📌 Pendientes'));
-    // Primero los de única vez (tienen fecha), después las tareas que se repiten
-    seccionPendientes(d.pendientes_unica, pintarMama, ct);
-    d.tareas.forEach(function (x) {
-      var fila = el('div', 'tarea' + (x.hecha ? ' hecha' : ''));
-      var txt = el('div', 'txt');
-      txt.appendChild(el('div', 'nom', x.tarea));
-      if (x.nota) txt.appendChild(el('div', 'nota', x.nota));
-      if (!x.solo) txt.appendChild(el('div', 'nota', 'De los dos'));
-      fila.appendChild(txt);
-      if (x.pago && x.montoAnterior && !x.hecha) txt.appendChild(el('div', 'nota', 'Mes pasado: $' + x.montoAnterior));
-      if (x.hecha) {
-        fila.appendChild(el('span', 'estado e-hecha', '✔ ' + (x.quien === d.adulto ? 'Hecha' : 'La hizo ' + x.quien) + (x.monto ? ' · $' + x.monto : '')));
-      } else {
-        var col = el('div', 'col-btn');
-        var monto = null;
-        if (x.pago) {
-          monto = el('input'); monto.className = 'campo monto'; monto.setAttribute('inputmode', 'decimal'); monto.placeholder = '$ monto';
-          col.appendChild(monto);
-        }
-        var b = el('button', 'btn-ok', '✔ Hecha');
-        b.onclick = function () {
-          var valor = monto ? monto.value : '';
-          optimista(function () { x.hecha = true; x.quien = d.adulto; x.monto = valor.replace(/[^\d.,]/g, ''); }, function (ok, err) {
-            google.script.run.withSuccessHandler(ok).withFailureHandler(err).marcarAdulto(K, T, x.tarea, valor);
-          });
-        };
-        col.appendChild(b);
-        fila.appendChild(col);
-      }
-      ct.appendChild(fila);
+    // 1. Lo que espera una respuesta
+    var al = el('div', 'tb-alertas');
+    [['revisar', 'a-fotos', 'camara', d.pendientes.length, ['foto para revisar', 'fotos para revisar'], 'Revisar'],
+     ['apps', 'a-apps', 'joystick', d.apps_nuevas.length, ['app: ¿es juego?', 'apps: ¿son juego?'], 'Decidir'],
+     ['canjes', 'a-canjes', 'regalo', d.canjes.length, ['canje para aprobar', 'canjes para aprobar'], 'Ver']].forEach(function (a) {
+      var abierta = tb.panel === a[0];
+      var b = el('button', 'tb-alerta ' + a[1] + (a[3] ? '' : ' cero') + (abierta ? ' abierta' : ''));
+      b.appendChild(icono(a[2], 'ico'));
+      var t = el('div', 'txt');
+      t.appendChild(el('div', 'n', String(a[3])));
+      t.appendChild(el('div', 'l', a[3] ? a[4][a[3] === 1 ? 0 : 1] : a[4][1].replace(/^\w+/, function (w) { return 'Sin ' + w; })));
+      b.appendChild(t);
+      if (a[3]) b.appendChild(el('span', 'ir', abierta ? 'Cerrar' : a[5]));
+      b.disabled = !a[3];
+      b.onclick = function () { abrirPanel(a[0]); };
+      al.appendChild(b);
     });
-    if (d.tareas.length || d.pendientes_unica.length) app.appendChild(ct);
-    if (d.agenda.length) {
-      var ag = el('div', 'card');
-      ag.appendChild(el('h2', '', '📅 Próximos'));
-      d.agenda.forEach(function (x) {
-        var f = el('div', 'tarea'); var t = el('div', 'txt');
-        t.appendChild(el('div', 'nom', x.titulo));
-        t.appendChild(el('div', 'nota', x.cuando));
-        f.appendChild(t); ag.appendChild(f);
-      });
-      app.appendChild(ag);
+    app.appendChild(al);
+    if (tb.panel === 'revisar' && d.pendientes.length) {
+      var rv = enPanel(el('div', ''));
+      d.pendientes.forEach(function (x) { rv.appendChild(tarjetaRevision(x, d)); });
+      app.appendChild(rv);
     }
-    if (d.apps_nuevas.length) app.appendChild(seccionApps(d.apps_nuevas));
-    if (d.castigos) app.appendChild(seccionCastigo(d.castigos));
-    app.appendChild(seccionTodos());
+    if (tb.panel === 'apps' && d.apps_nuevas.length) app.appendChild(enPanel(seccionApps(d.apps_nuevas)));
+    if (tb.panel === 'canjes' && d.canjes.length) app.appendChild(enPanel(seccionCanjesAdulto(d.canjes)));
+
+    // 2. Agenda y los chicos
+    var cuerpo = el('div', 'tb-cuerpo');
+    cuerpo.appendChild(tarjetaAgenda(d));
+    cuerpo.appendChild(tarjetaChicos(d));
+    app.appendChild(cuerpo);
+
+    // 3. Herramientas
+    var h = el('div', 'card');
+    h.appendChild(el('h2', '', 'Herramientas'));
+    var g = el('div', 'tb-herr');
+    [['especial', 'h-esp', 'estrella', '#b36b00', 'Tarea especial para los chicos'],
+     ['tablet', 'h-tab', 'tablet', '#a93226', 'Sin tablet'],
+     ['ro', 'h-ro', 'escoba', '#1f7a50', 'Tarea para Ro'],
+     ['todos', 'h-todos', 'lista', '#2b6fd6', 'Tareas de todos'],
+     ['compras', 'h-compras', 'carrito', '#6b3fc4', 'Lista de compras' + (d.compras.items.length ? ' (' + d.compras.items.length + ')' : '')],
+     ['puntos', 'h-pts', 'medalla', '#6e6775', 'Dar puntos extra']].forEach(function (x) {
+      var b = el('button', 'tb-btn ' + x[1] + (tb.panel === x[0] ? ' activo' : ''));
+      b.appendChild(icono(x[2], 'ico', x[3]));
+      b.appendChild(el('span', '', x[4]));
+      b.onclick = function () { abrirPanel(x[0]); };
+      g.appendChild(b);
+    });
+    h.appendChild(g);
+    app.appendChild(h);
+    var pan = null;
+    if (tb.panel === 'especial') pan = seccionEspeciales(d);
+    else if (tb.panel === 'tablet' && d.castigos) pan = seccionCastigo(d.castigos);
+    else if (tb.panel === 'ro') pan = formRo();
+    else if (tb.panel === 'todos') pan = seccionTodos();
+    else if (tb.panel === 'compras') pan = seccionCompras(d.compras);
+    else if (tb.panel === 'puntos') pan = formPuntos(d);
+    if (pan) app.appendChild(enPanel(pan));
+  }
+
+  function tarjetaRevision(x, d) {
+    var c = el('div', 'card rev');
+    c.appendChild(el('h2', '', x.quien + ': ' + x.tarea));
+    c.appendChild(el('div', 'nota', x.cuando + ' · +' + x.puntos + ' puntos'));
+    if (x.conteo) {
+      var lista = el('div', 'lista-compra', 'Cargando lo que contó…');
+      c.appendChild(lista);
+      var mostrarConteo = function (res) {
+        conteoCache[x.id] = res;
+        lista.textContent = '';
+        if (!res) return;
+        lista.appendChild(el('div', 'nota', 'Contó ' + res.contados + ' productos. Habría que comprar:'));
+        if (!res.comprar.length) lista.appendChild(el('div', 'vacio', 'Nada 🙌'));
+        res.comprar.forEach(function (p) {
+          lista.appendChild(el('div', '', '• ' + p.producto + ': ' + p.cantidad + ' ' + p.unidad + '  (hay ' + mostrar(p.hay) + ')'));
+        });
+      };
+      if (conteoCache[x.id] !== undefined) mostrarConteo(conteoCache[x.id]);
+      else google.script.run.withSuccessHandler(mostrarConteo).withFailureHandler(error).resumenConteo(K, T, x.id);
+    } else {
+      var img = el('img'); img.alt = 'Cargando foto…'; c.appendChild(img);
+      if (fotoCache[x.id]) img.src = fotoCache[x.id];
+      else google.script.run.withSuccessHandler(function (src) { if (src) { fotoCache[x.id] = src; img.src = src; } }).fotoDe(K, T, x.id);
+    }
+    var fb = el('div', 'fila-btn');
+    var ok = el('button', 'btn-ok', '✅ Aprobar');
+    ok.onclick = function () {
+      optimista(function () { quitarDe(d.pendientes, function (y) { return y === x; }); if (!d.pendientes.length) tb.panel = null; }, function (ok2, err) {
+        google.script.run.withSuccessHandler(ok2).withFailureHandler(err).resolver(K, T, x.id, 'aprobar', '');
+      }, 'Aprobada ⭐');
+    };
+    var rv = el('button', 'btn-rev', '🔁 Revisar');
+    rv.onclick = function () {
+      var com = prompt('¿Qué le falta? (lo va a ver en su pantalla)', '');
+      if (com === null) return;
+      optimista(function () { quitarDe(d.pendientes, function (y) { return y === x; }); if (!d.pendientes.length) tb.panel = null; }, function (ok2, err) {
+        google.script.run.withSuccessHandler(ok2).withFailureHandler(err).resolver(K, T, x.id, 'revisar', com);
+      }, 'Le pediste que la revise');
+    };
+    var rz = el('button', 'btn-rev', '✖ Rechazar');
+    rz.onclick = function () {
+      var com = prompt('¿Por qué no cuenta? (opcional, lo va a ver en su pantalla)', '');
+      if (com === null) return;
+      optimista(function () { quitarDe(d.pendientes, function (y) { return y === x; }); if (!d.pendientes.length) tb.panel = null; }, function (ok2, err) {
+        google.script.run.withSuccessHandler(ok2).withFailureHandler(err).resolver(K, T, x.id, 'rechazar', com);
+      }, 'Rechazada: no suma puntos');
+    };
+    fb.appendChild(ok); fb.appendChild(rv); fb.appendChild(rz); c.appendChild(fb);
+    return c;
+  }
+
+  // Agenda: turnos del calendario + pendientes con fecha + tareas de hoy, por día
+  function tarjetaAgenda(d) {
+    var c = el('div', 'card tb-agenda');
+    var cab = el('div', 'tb-agcab');
+    cab.appendChild(el('h2', '', 'Agenda'));
+    var acc = el('div', 'tb-acciones');
+    var bp = el('button', 'btn-ok', tb.panel === 'pendiente' ? 'Cerrar' : '+ Pendiente');
+    bp.onclick = function () { abrirPanel('pendiente'); };
+    var bc = el('button', 'btn-borde', tb.panel === 'calendario' ? 'Cerrar' : 'Conectar calendario');
+    bc.onclick = function () { abrirPanel('calendario'); };
+    acc.appendChild(bp); acc.appendChild(bc); cab.appendChild(acc); c.appendChild(cab);
+    if (tb.panel === 'pendiente') c.appendChild(enPanel(formAgregarPendiente()));
+    if (tb.panel === 'calendario') c.appendChild(enPanel(formCalendarios(d)));
+
+    var grupos = { hoy: [], semana: [], despues: [], sinfecha: [] };
+    var grupo = function (dif) { return dif <= 0 ? 'hoy' : dif < 7 ? 'semana' : 'despues'; };
+    d.agenda.forEach(function (ev) {
+      var dif = typeof ev.dif === 'number' ? ev.dif : 0;
+      var min = ev.hora ? Number(ev.hora.slice(0, 2)) * 60 + Number(ev.hora.slice(3, 5)) : -1;
+      grupos[grupo(dif)].push({ orden: dif * 1440 + min, fila: filaEvento(ev, dif) });
+    });
+    d.pendientes_unica.forEach(function (p) {
+      if (p.dias === null) grupos.sinfecha.push({ orden: 0, fila: filaPendienteAg(p, d) });
+      else grupos[grupo(p.dias)].push({ orden: p.dias * 1440 + 1439, fila: filaPendienteAg(p, d) });
+    });
+    d.tareas.forEach(function (x) { grupos.hoy.push({ orden: 1440 - (x.hecha ? 0 : 1), fila: filaTareaAdulto(x, d) }); });
+    var nombres = { hoy: 'Hoy', semana: 'Esta semana', despues: 'Más adelante', sinfecha: 'Sin fecha' };
+    var hay = false;
+    ['hoy', 'semana', 'despues', 'sinfecha'].forEach(function (k) {
+      if (!grupos[k].length) return;
+      hay = true;
+      c.appendChild(el('div', 'tb-grupo', nombres[k]));
+      grupos[k].sort(function (a, b) { return a.orden - b.orden; }).forEach(function (x) { c.appendChild(x.fila); });
+    });
+    if (!hay) c.appendChild(el('div', 'vacio', 'Nada en agenda 🙌'));
     if (d.pendientes_futuros.length) {
-      var mas = el('details', 'card mas-adelante');
-      mas.appendChild(el('summary', '', '🗓️ Más adelante (' + d.pendientes_futuros.length + ')'));
+      var mas = el('details', 'mas-adelante');
+      mas.appendChild(el('summary', '', 'Pendientes que empiezan más adelante (' + d.pendientes_futuros.length + ')'));
       d.pendientes_futuros.forEach(function (x) {
         var f = el('div', 'tarea'); var t = el('div', 'txt');
         t.appendChild(el('div', 'nom', x.texto));
         t.appendChild(el('div', 'nota', 'Desde el ' + x.desde + (x.fecha ? ' hasta el ' + x.fecha : '') + ' · ' + x.quien));
         f.appendChild(t); mas.appendChild(f);
       });
-      app.appendChild(mas);
+      c.appendChild(mas);
     }
-    if (d.compras.items.length) app.appendChild(seccionCompras(d.compras));
-
-    // 3. Para cargar cosas nuevas
-    app.appendChild(seccionEspeciales(d));
-    app.appendChild(formAgregarPendiente());
-
-    var p = el('div', 'card');
-    p.appendChild(el('h2', '', '⭐ Puntos'));
-    d.puntos.forEach(function (x) {
-      p.appendChild(el('div', '', x.nombre + ': ' + x.saldo + ' para usar' + (x.enEspera ? ' · ' + x.enEspera + ' esperando OK' : '')));
-    });
-    app.appendChild(p);
+    return c;
+  }
+  function celdaCuando(arriba, abajo, rojo) {
+    var w = el('div', 'cuando' + (rojo ? ' rojo' : ''), arriba);
+    if (abajo) w.appendChild(el('small', '', abajo));
+    return w;
+  }
+  function filaEvento(ev, dif) {
+    var f = el('div', 'tarea tb-item');
+    f.appendChild(dif <= 0 ? celdaCuando(ev.hora || 'Todo el día') : celdaCuando(ev.dia || ev.cuando, ev.hora));
+    f.appendChild(el('span', 'tb-punto'));
+    var t = el('div', 'txt');
+    t.appendChild(el('div', 'nom', ev.titulo));
+    if (ev.cal) t.appendChild(el('div', 'nota', ev.cal));
+    f.appendChild(t);
+    return f;
+  }
+  function filaPendienteAg(x, d) {
+    var f = el('div', 'tarea tb-item');
+    if (x.dias === null) f.appendChild(celdaCuando('—'));
+    else if (x.dias < 0) f.appendChild(celdaCuando('Venció', x.fecha.slice(0, 5), true));
+    else if (x.dias === 0) f.appendChild(celdaCuando('Hoy', '', true));
+    else f.appendChild(celdaCuando('Hasta', x.fecha.slice(0, 5)));
+    f.appendChild(el('span', 'tb-punto pend'));
+    var t = el('div', 'txt');
+    t.appendChild(el('div', 'nom', x.texto));
+    t.appendChild(el('div', 'nota', 'Pendiente · ' + x.quien));
+    f.appendChild(t);
+    var b = el('button', 'btn-ok', '✔ Listo');
+    b.onclick = function () {
+      optimista(function () { quitarDe(d.pendientes_unica, function (y) { return y === x; }); }, function (ok, err) {
+        google.script.run.withSuccessHandler(ok).withFailureHandler(err).marcarPendiente(K, T, x.fila, x.texto);
+      }, '¡Uno menos! ✔');
+    };
+    f.appendChild(b);
+    return f;
+  }
+  function filaTareaAdulto(x, d) {
+    var fila = el('div', 'tarea tb-item' + (x.hecha ? ' hecha' : ''));
+    fila.appendChild(celdaCuando('Hoy'));
+    fila.appendChild(el('span', 'tb-punto tarea-p'));
+    var txt = el('div', 'txt');
+    txt.appendChild(el('div', 'nom', x.tarea));
+    if (x.nota) txt.appendChild(el('div', 'nota', x.nota));
+    txt.appendChild(el('div', 'nota', x.solo ? 'Tarea' : 'Tarea · de los dos'));
+    if (x.pago && x.montoAnterior && !x.hecha) txt.appendChild(el('div', 'nota', 'Mes pasado: $' + x.montoAnterior));
+    fila.appendChild(txt);
+    if (x.hecha) {
+      fila.appendChild(el('span', 'estado e-hecha', '✔ ' + (x.quien === d.adulto ? 'Hecha' : 'La hizo ' + x.quien) + (x.monto ? ' · $' + x.monto : '')));
+    } else {
+      var col = el('div', 'col-btn');
+      var monto = null;
+      if (x.pago) {
+        monto = el('input'); monto.className = 'campo monto'; monto.setAttribute('inputmode', 'decimal'); monto.placeholder = '$ monto';
+        col.appendChild(monto);
+      }
+      var b = el('button', 'btn-ok', '✔ Hecha');
+      b.onclick = function () {
+        var valor = monto ? monto.value : '';
+        optimista(function () { x.hecha = true; x.quien = d.adulto; x.monto = valor.replace(/[^\d.,]/g, ''); }, function (ok, err) {
+          google.script.run.withSuccessHandler(ok).withFailureHandler(err).marcarAdulto(K, T, x.tarea, valor);
+        });
+      };
+      col.appendChild(b);
+      fila.appendChild(col);
+    }
+    return fila;
   }
 
+  function tarjetaChicos(d) {
+    var w = el('div', 'tb-chicos');
+    w.appendChild(el('h2', 'tb-tit', 'Los chicos'));
+    if (!d.chicos.length) {
+      d.puntos.forEach(function (x) { w.appendChild(el('div', 'card', x.nombre + ': ' + x.saldo + ' puntos')); });
+      return w;
+    }
+    d.chicos.forEach(function (x) {
+      var c = el('div', 'card tb-chico' + (x.castigado ? ' castigado' : ''));
+      var cab = el('div', 'cab');
+      cab.appendChild(el('div', 'nombre', x.nombre));
+      cab.appendChild(el('span', 'tb-chip ' + (x.castigado ? 'chip-no' : 'chip-ok'), x.castigado ? 'Sin tablet hasta ' + x.castigo_hasta : 'Con tablet'));
+      c.appendChild(cab);
+      var nums = el('div', 'tb-nums');
+      var n1 = el('div', 'tb-num n-pts'); n1.appendChild(el('b', '', String(x.puntos))); n1.appendChild(el('span', '', 'puntos'));
+      var n2 = el('div', 'tb-num n-min'); n2.appendChild(el('b', '', String(x.minutos))); n2.appendChild(el('span', '', x.castigado ? 'min guardados' : 'min de juego'));
+      nums.appendChild(n1); nums.appendChild(n2); c.appendChild(nums);
+      var det = ['Hoy: ' + x.hechasHoy + (x.hechasHoy === 1 ? ' tarea hecha' : ' tareas hechas')];
+      if (x.esperando) det.push(x.esperando + ' esperando OK');
+      if (x.jugadosHoy) det.push('jugó ' + x.jugadosHoy + ' min');
+      c.appendChild(el('div', 'nota tb-det', det.join(' · ')));
+      w.appendChild(c);
+    });
+    return w;
+  }
+
+  function formCalendarios(d) {
+    var c = el('div', 'caja-pausa tb-form');
+    c.appendChild(el('div', 'sub', 'Calendarios en tu agenda'));
+    c.appendChild(el('div', 'nota', 'Siempre: Familia y feriados' + (K === 'mama' ? ', y tu calendario' : '') + '.'));
+    d.calendarios.forEach(function (cal) {
+      var f = el('div', 'tarea'); var t = el('div', 'txt');
+      t.appendChild(el('div', 'nom', cal.nombre));
+      f.appendChild(t);
+      var q = el('button', 'btn-soltar', 'Quitar');
+      q.onclick = function () {
+        q.disabled = true;
+        google.script.run.withSuccessHandler(function (r) { pintarMama(r); aviso('Calendario quitado'); })
+          .withFailureHandler(function (e) { q.disabled = false; error(e); }).desconectarCalendario(K, T, cal.id);
+      };
+      f.appendChild(q); c.appendChild(f);
+    });
+    c.appendChild(el('div', 'sub', 'Sumar otro'));
+    c.appendChild(el('div', 'nota', '1) En Google Calendar, en el calendario que quieras sumar: Configuración y uso compartido → Compartir con personas → agregá la cuenta de Google de Lu con "Ver todos los detalles".'));
+    c.appendChild(el('div', 'nota', '2) Más abajo, en "Integrar el calendario", copiá el ID del calendario (si es el personal de alguien, es su mail) y pegalo acá.'));
+    var inp = el('input'); inp.className = 'campo'; inp.placeholder = 'ID del calendario o mail';
+    var err = el('div', 'coment', '');
+    var b = el('button', 'btn-ok', 'Conectar');
+    b.onclick = function () {
+      if (!inp.value.trim()) { err.textContent = 'Pegá el ID del calendario'; return; }
+      b.disabled = true; err.textContent = '';
+      google.script.run.withSuccessHandler(function (r) { tb.panel = null; pintarMama(r); aviso('Calendario conectado 📅'); })
+        .withFailureHandler(function (e) { b.disabled = false; err.textContent = String(e && e.message || e).replace(/^Error:\s*/, ''); })
+        .conectarCalendario(K, T, inp.value);
+    };
+    c.appendChild(inp); c.appendChild(err); c.appendChild(b);
+    return c;
+  }
+
+  var LUGARES = ['Cocina', 'Comedor', 'Living', 'Planta baja', 'Planta alta', 'Habitaciones', 'Baños', 'Lavadero', 'Balcones', 'Afuera', 'Toda la casa'];
+  function selectDe(opciones, valor) {
+    var s = el('select'); s.className = 'campo';
+    opciones.forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; s.appendChild(op); });
+    if (valor) s.value = valor;
+    return s;
+  }
+  var roModo = 'una';
+  function formRo() {
+    var c = el('div', 'card');
+    c.appendChild(el('h2', '', 'Tarea para Ro'));
+    var modos = el('div', 'opciones');
+    [['una', 'Una vez'], ['fija', 'Fija (se repite)']].forEach(function (m) {
+      var b = el('button', roModo === m[0] ? 'btn-ok' : 'btn-op', m[1]);
+      b.onclick = function () { roModo = m[0]; pintarMama(ultimoMama); };
+      modos.appendChild(b);
+    });
+    c.appendChild(modos);
+    var txt = el('input'); txt.className = 'campo';
+    var err = el('div', 'coment', '');
+    var listo = function (msg) { return function (r) { tb.panel = null; pintarMama(r); aviso(msg); }; };
+    var falla = function (b) { return function (e) { b.disabled = false; err.textContent = String(e && e.message || e).replace(/^Error:\s*/, ''); }; };
+    if (roModo === 'una') {
+      txt.placeholder = 'Ej: lavar las cortinas del living';
+      c.appendChild(el('div', 'nota', 'Le aparece en su lista la próxima vez que venga, hasta que la marque.'));
+      c.appendChild(txt);
+      var lab = el('label', 'fecha-campo', 'Hasta (opcional)'); var fecha = campoFecha(); lab.appendChild(fecha); c.appendChild(lab);
+      var b = el('button', 'btn-ok', 'Agregar');
+      b.onclick = function () {
+        if (!txt.value.trim()) { err.textContent = 'Escribí la tarea'; return; }
+        if (fecha.iso() === null) { err.textContent = 'Revisá la fecha: dd/mm/aaaa'; return; }
+        b.disabled = true;
+        google.script.run.withSuccessHandler(listo('Agregada a la lista de Ro 🧹')).withFailureHandler(falla(b))
+          .agregarPendiente(K, T, txt.value, 'Ro', fecha.iso(), '');
+      };
+      c.appendChild(err); c.appendChild(b);
+    } else {
+      txt.placeholder = 'Ej: limpiar la parrilla';
+      c.appendChild(txt);
+      c.appendChild(el('div', 'nota', 'Cada cuánto'));
+      var fr = selectDe([['visita', 'Cada vez que viene'], ['semanal', 'Una vez por semana'], ['c15', 'Cada 15 días'], ['c30', 'Cada 30 días'], ['c90', 'Cada 90 días']]);
+      c.appendChild(fr);
+      var diaLab = el('div', 'nota', 'Qué día');
+      var dia = selectDe([['Lun', 'Lunes'], ['Mar', 'Martes'], ['Jue', 'Jueves']]);
+      var verDia = function () { var v = fr.value === 'semanal'; diaLab.style.display = v ? '' : 'none'; dia.style.display = v ? '' : 'none'; };
+      fr.onchange = verDia; verDia();
+      c.appendChild(diaLab); c.appendChild(dia);
+      c.appendChild(el('div', 'nota', 'Lugar de la casa'));
+      var lugar = selectDe([['', '(sin lugar)']].concat(LUGARES.map(function (l) { return [l, l]; })));
+      c.appendChild(lugar);
+      var b2 = el('button', 'btn-ok', 'Agregar tarea fija');
+      b2.onclick = function () {
+        if (!txt.value.trim()) { err.textContent = 'Escribí la tarea'; return; }
+        b2.disabled = true;
+        google.script.run.withSuccessHandler(listo('Nueva tarea fija para Ro 🧹')).withFailureHandler(falla(b2))
+          .agregarTareaFija(K, T, { tarea: txt.value, frecuencia: fr.value, dia: dia.value, lugar: lugar.value });
+      };
+      c.appendChild(err); c.appendChild(b2);
+    }
+    return c;
+  }
+
+  function formPuntos(d) {
+    var c = el('div', 'card');
+    c.appendChild(el('h2', '', 'Dar puntos extra'));
+    c.appendChild(el('div', 'nota', 'Un premio fuera de las tareas. Se suma directo a sus puntos.'));
+    var quien = selectDe((d.chicos.length ? d.chicos : [{ chico: 'agus', nombre: 'Agus' }, { chico: 'santi', nombre: 'Santi' }])
+      .map(function (x) { return [x.chico, x.nombre]; }));
+    var pts = el('input'); pts.className = 'campo'; pts.type = 'number'; pts.min = '1'; pts.max = '500'; pts.placeholder = 'Puntos';
+    var mot = el('input'); mot.className = 'campo'; mot.placeholder = 'Por qué (ej: ayudó con las compras)';
+    var err = el('div', 'coment', '');
+    var b = el('button', 'btn-ok', 'Dar puntos');
+    b.onclick = function () {
+      var n = Math.round(Number(pts.value) || 0);
+      if (n < 1 || n > 500) { err.textContent = 'Entre 1 y 500 puntos'; return; }
+      b.disabled = true;
+      google.script.run.withSuccessHandler(function (r) { tb.panel = null; pintarMama(r); aviso('¡' + n + ' puntos extra! ⭐'); })
+        .withFailureHandler(function (e) { b.disabled = false; err.textContent = String(e && e.message || e).replace(/^Error:\s*/, ''); })
+        .darPuntos(K, T, quien.value, n, mot.value);
+    };
+    var fila = el('div', 'fila-btn'); fila.appendChild(quien); fila.appendChild(pts);
+    c.appendChild(fila); c.appendChild(mot); c.appendChild(err); c.appendChild(b);
+    return c;
+  }
 
   if (TIPO === 'cocina') { iniciarCocina(); }
   else if (TIPO === 'adulto') { cargarMama(); } else if (TIPO === 'ro') { cargarRo(); setInterval(cargarRo, 10 * 60 * 1000); } else if (TIPO === 'chico') {
