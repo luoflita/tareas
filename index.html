@@ -195,6 +195,10 @@
   .h-esp { background:#fff4d6; } .h-tab { background:#fde8e7; } .h-ro { background:#e6f6ee; }
   .h-todos { background:#eaf1ff; } .h-compras { background:#f3ecff; } .h-pts { background:#f4efe8; }
   #tb-panel { scroll-margin-top:12px; }
+  .tb-ha { display:flex; align-items:center; gap:8px; background:#fff; border-radius:99px; padding:8px 14px; font-size:14px; font-weight:800; box-shadow:0 2px 0 rgba(0,0,0,.05); }
+  .tb-ha .luz { width:10px; height:10px; border-radius:50%; }
+  .ha-ok { color:#1f7a50; } .ha-ok .luz { background:#2e9e6b; }
+  .ha-mal { color:#a93226; background:#fde8e7; } .ha-mal .luz { background:#d9443a; }
   .tb-det { font-size:15px; }
   @media (max-width:600px) {
     .tb-alertas { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
@@ -1389,7 +1393,18 @@
     var cab = el('div', 'tb-cab'); var hd = el('div', '');
     if (d.fecha) hd.appendChild(el('div', 'tb-fecha', d.fecha));
     hd.appendChild(el('h1', '', 'Hola, ' + d.adulto));
-    cab.appendChild(hd); app.appendChild(cab);
+    cab.appendChild(hd);
+    if (d.ha_minutos !== undefined) {
+      var m = d.ha_minutos, okHa = m !== null && m <= 15;
+      var txtHa = m === null ? 'sin señal todavía' : m <= 1 ? 'OK, recién' : okHa ? 'OK, hace ' + m + ' min' :
+        'sin señal hace ' + (m < 120 ? m + ' min' : Math.round(m / 60) + ' h');
+      var chip = el('div', 'tb-ha ' + (okHa ? 'ha-ok' : 'ha-mal'));
+      chip.appendChild(el('span', 'luz'));
+      chip.appendChild(el('span', '', 'Home Assistant: ' + txtHa));
+      chip.title = okHa ? 'Los juegos y la tablet se controlan solos' : 'Mientras no haya señal, los juegos no se bloquean ni se desbloquean solos';
+      cab.appendChild(chip);
+    }
+    app.appendChild(cab);
 
     // 1. Lo que espera una respuesta
     var al = el('div', 'tb-alertas');
