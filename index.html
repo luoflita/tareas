@@ -262,7 +262,18 @@
   if (!TIPO || !T) {
     document.addEventListener('DOMContentLoaded', function () {
       document.getElementById('app').innerHTML = K ? '<div class="cargando">Este link no es válido 🙈</div>'
-        : '<div class="cargando">Este navegador todavía no te conoce 🙈<br><br>Abrí una vez tu link de siempre (el que tiene tu clave) en este mismo navegador. Después, el widget ya entra directo.</div>';
+        : '<div class="cargando">Este navegador todavía no te conoce 🙈<br><br>Pegá acá una vez tu link de siempre (el que tiene tu clave) y tocá Guardar. Después ya entra directo.' +
+          '<br><br><input id="pegar-link" class="campo" placeholder="https://luoflita.github.io/tareas/#k=…" style="width:100%">' +
+          '<br><br><button class="btn-ok" id="guardar-link">Guardar</button><div id="pegar-error" class="coment"></div></div>';
+      var b = document.getElementById('guardar-link');
+      if (b) b.onclick = function () {
+        var txt = document.getElementById('pegar-link').value.trim();
+        var p = new URLSearchParams(txt.indexOf('#') >= 0 ? txt.split('#')[1] : (txt.split('?')[1] || ''));
+        var k = (p.get('k') || '').toLowerCase(), t = p.get('t') || '';
+        if (!k || !t) { document.getElementById('pegar-error').textContent = 'Ese link no tiene la clave. Copiá el link completo.'; return; }
+        try { localStorage.setItem('tareas_k', k); localStorage.setItem('tareas_t', t); } catch (e) { }
+        location.reload();
+      };
     });
   }
   var app = document.getElementById('app');
