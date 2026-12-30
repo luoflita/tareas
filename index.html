@@ -210,6 +210,8 @@
     .tb-item .tb-punto { display:none; }
     .tb-item .btn-ok { padding:10px 12px; font-size:15px; }
   }
+  .antes-despues { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .antes-despues img { width: 100%; border-radius: 10px; }
 </style>
 </head>
 <body>
@@ -224,6 +226,12 @@
   var K = (params.get('k') || '').toLowerCase();
   var T = params.get('t') || '';
   var TAREA = params.get('tarea') || '';
+  var VER = params.get('ver') || '';
+  // Este celu recuerda el último link con clave: así el widget puede abrir la página sin llevar la clave
+  try {
+    if (K && T) { localStorage.setItem('tareas_k', K); localStorage.setItem('tareas_t', T); }
+    else if (!K) { K = localStorage.getItem('tareas_k') || ''; T = localStorage.getItem('tareas_t') || ''; }
+  } catch (e) { }
   var TIPO = { agus: 'chico', santi: 'chico', mama: 'adulto', papa: 'adulto', ro: 'ro', cocina: 'cocina' }[K] || '';
 
   // Imita google.script.run, pero llamando a la puerta de datos de Apps Script
@@ -258,6 +266,7 @@
   }
   var app = document.getElementById('app');
   var tareaElegida = null;
+  var fotoModo = 'despues'; // 'antes' o 'despues'
   var TAREA_COMPRAS = 'Armar la lista de compras';
   function esCompras(t) { return String(t).replace(/^⭐\s*/, '').trim() === TAREA_COMPRAS; }
   var ultimoDato = null;
@@ -621,6 +630,10 @@
       var txt = el('div', 'txt');
       txt.appendChild(el('div', 'nom', x.tarea));
       if (x.nota) txt.appendChild(el('div', 'nota', x.nota));
+      if (x.antes && ['pendiente', 'tomada'].indexOf(x.estado) >= 0) {
+        txt.appendChild(el('div', 'nota', x.antesFoto ? '✔ Foto del antes lista. Cuando termines, sacá la del después.'
+          : '📷 Lleva foto del antes y del después: al agarrarla, sacá cómo está ahora'));
+      }
       if (x.estado === 'revisar') txt.appendChild(el('div', 'coment', '🔁 ' + (x.comentario || 'Revisala de nuevo')));
       if (x.estado === 'rechazada' && x.comentario && x.comentario !== 'No cuenta') txt.appendChild(el('div', 'nota', '💬 ' + x.comentario));
       fila.appendChild(txt);
@@ -937,8 +950,13 @@
 
   // ---------- Botones de tareas ----------
   function botonTomar(x, clase, texto) {
-    var b = el('button', clase, texto);
+    var b = el('button', clase, x.antes ? texto + ' 📷' : texto);
     b.onclick = function () {
+      if (x.antes) {
+        // Lleva foto del antes: se saca ahora, y con eso ya queda agarrada
+        tareaElegida = x.tarea; fotoModo = 'antes'; document.getElementById('archivo').click();
+        return;
+      }
       if (esCompras(x.tarea)) {
         // La lista de compras no lleva foto: se abre directo el conteo
         x.estado = 'tomada'; TAREA = '';
@@ -960,8 +978,10 @@
       b = el('button', clase, x.estado === 'revisar' ? '🛒 Contar de nuevo' : (grande ? '🛒 Empezar a contar' : '🛒 Contar'));
       b.onclick = abrirConteo;
     } else {
-      b = el('button', clase, x.estado === 'revisar' ? '📷 Otra foto' : (grande ? '📷 Sacar la foto' : '📷 ¡Listo!'));
-      b.onclick = function () { tareaElegida = x.tarea; document.getElementById('archivo').click(); };
+      var pideAntes = x.antes && !x.antesFoto && x.estado !== 'revisar';
+      b = el('button', clase, pideAntes ? '📷 Foto del antes' : x.estado === 'revisar' ? '📷 Otra foto' :
+        x.antes ? '📷 Foto del después' : (grande ? '📷 Sacar la foto' : '📷 ¡Listo!'));
+      b.onclick = function () { tareaElegida = x.tarea; fotoModo = pideAntes ? 'antes' : 'despues'; document.getElementById('archivo').click(); };
     }
     return b;
   }
@@ -1291,6 +1311,13 @@
       cv.getContext('2d').drawImage(img, 0, 0, w, h);
       URL.revokeObjectURL(url);
       var data = cv.toDataURL('image/jpeg', 0.8);
+      if (fotoModo === 'antes') {
+        google.script.run
+          .withSuccessHandler(function (d) { pintarChico(d); aviso('¡Listo el antes! Ahora a hacerla 💪'); })
+          .withFailureHandler(error)
+          .enviarFotoAntes(K, T, tareaElegida, data);
+        return;
+      }
       google.script.run
         .withSuccessHandler(function (d) { TAREA = ''; pintarChico(d); aviso('¡Foto enviada! Ahora la revisan 👀'); })
         .withFailureHandler(error)
@@ -1385,6 +1412,11 @@
 
   function pintarMama(d) {
     ultimoMama = d;
+    // Desde el widget (#ver=agenda): bajar hasta la agenda con los pendientes
+    if (typeof VER !== 'undefined' && VER === 'agenda') {
+      VER = '';
+      setTimeout(function () { var a = document.querySelector('.tb-agenda'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+    }
     completar(d, { pendientes: [], canjes: [], tareas: [], pendientes_unica: [], pendientes_futuros: [], agenda: [], apps_nuevas: [], compras: { items: [], conteo: '' },
       especiales: [], tareasChicos: [], puntos: [], chicos: [], calendarios: [], fecha: '' });
     document.body.classList.add('tablero');
@@ -1486,7 +1518,25 @@
       if (conteoCache[x.id] !== undefined) mostrarConteo(conteoCache[x.id]);
       else google.script.run.withSuccessHandler(mostrarConteo).withFailureHandler(error).resumenConteo(K, T, x.id);
     } else {
-      var img = el('img'); img.alt = 'Cargando foto…'; c.appendChild(img);
+      var img = el('img'); img.alt = 'Cargando foto…';
+      if (x.antes) {
+        if (x.entre !== null && x.entre !== undefined && x.entre < 3) {
+          c.appendChild(el('div', 'coment', '⚠️ Entre el antes y el después pasaron ' + (x.entre < 1 ? 'menos de 1 minuto' : 'solo ' + x.entre + ' min')));
+        } else if (x.entre !== null && x.entre !== undefined) {
+          c.appendChild(el('div', 'nota', 'Entre las dos fotos: ' + (x.entre >= 60 ? Math.floor(x.entre / 60) + ' h ' + (x.entre % 60) + ' min' : x.entre + ' min')));
+        }
+        var par = el('div', 'antes-despues');
+        var ca = el('div', ''), cd = el('div', '');
+        var imgA = el('img'); imgA.alt = 'Cargando foto…';
+        ca.appendChild(el('div', 'nota', 'Antes')); ca.appendChild(imgA);
+        cd.appendChild(el('div', 'nota', 'Después')); cd.appendChild(img);
+        par.appendChild(ca); par.appendChild(cd); c.appendChild(par);
+        var kA = x.id + ':antes';
+        if (fotoCache[kA]) imgA.src = fotoCache[kA];
+        else google.script.run.withSuccessHandler(function (src) { if (src) { fotoCache[kA] = src; imgA.src = src; } }).fotoAntesDe(K, T, x.id);
+      } else {
+        c.appendChild(img);
+      }
       if (fotoCache[x.id]) img.src = fotoCache[x.id];
       else google.script.run.withSuccessHandler(function (src) { if (src) { fotoCache[x.id] = src; img.src = src; } }).fotoDe(K, T, x.id);
     }
