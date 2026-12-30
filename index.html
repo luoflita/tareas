@@ -212,6 +212,10 @@
   }
   .antes-despues { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .antes-despues img { width: 100%; border-radius: 10px; }
+  .tb-banner { display:flex; align-items:center; gap:10px; background:#e8f6ee; color:#1d6b47; border-radius:14px;
+    padding:10px 14px; margin:8px 0; font-weight:700; font-size:16px; }
+  .tb-banner span { flex:1; }
+  .tb-banner-x { background:none; border:none; font-size:18px; color:#1d6b47; cursor:pointer; padding:4px 8px; }
 </style>
 </head>
 <body>
@@ -1449,6 +1453,26 @@
       cab.appendChild(chip);
     }
     app.appendChild(cab);
+
+    // Tareas compartidas que hizo el otro adulto (hoy): un aviso que se cierra con ✕
+    var vistos = {};
+    try { vistos = JSON.parse(localStorage.getItem('avisos_vistos') || '{}'); } catch (e) { }
+    var hechasOtro = d.tareas.filter(function (x) { return x.hecha && x.hoy && x.compartida && x.quien && x.quien !== d.adulto && !vistos[x.marca]; });
+    hechasOtro.forEach(function (x) {
+      var bn = el('div', 'tb-banner');
+      bn.appendChild(el('span', '', '✅ Tarea realizada: ' + x.tarea + (x.monto ? ' ($' + x.monto + ')' : '') + ' (' + x.quien + ', ' + x.cuando + ')'));
+      var cx = el('button', 'tb-banner-x', '✕');
+      cx.title = 'Ya lo vi';
+      cx.onclick = function () {
+        vistos[x.marca] = Date.now();
+        // Se guardan solo los de la última semana
+        Object.keys(vistos).forEach(function (k) { if (Date.now() - vistos[k] > 7 * 86400000) delete vistos[k]; });
+        try { localStorage.setItem('avisos_vistos', JSON.stringify(vistos)); } catch (e) { }
+        bn.remove();
+      };
+      bn.appendChild(cx);
+      app.appendChild(bn);
+    });
 
     // 1. Lo que espera una respuesta
     var al = el('div', 'tb-alertas');
