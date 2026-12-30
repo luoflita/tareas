@@ -261,7 +261,8 @@
   var google = { script: { run: corredor({}) } };
   if (!TIPO || !T) {
     document.addEventListener('DOMContentLoaded', function () {
-      document.getElementById('app').innerHTML = '<div class="cargando">Este link no es válido 🙈</div>';
+      document.getElementById('app').innerHTML = K ? '<div class="cargando">Este link no es válido 🙈</div>'
+        : '<div class="cargando">Este navegador todavía no te conoce 🙈<br><br>Abrí una vez tu link de siempre (el que tiene tu clave) en este mismo navegador. Después, el widget ya entra directo.</div>';
     });
   }
   var app = document.getElementById('app');
