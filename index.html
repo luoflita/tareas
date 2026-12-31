@@ -216,6 +216,9 @@
     padding:10px 14px; margin:8px 0; font-weight:700; font-size:16px; }
   .tb-banner span { flex:1; }
   .tb-banner-x { background:none; border:none; font-size:18px; color:#1d6b47; cursor:pointer; padding:4px 8px; }
+  .orden { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:4px 0 10px; }
+  .chip-orden { border:1.5px solid #c9c2b8; background:#fff; color:#4a4540; border-radius:999px; padding:6px 12px; font-size:14px; font-weight:700; cursor:pointer; }
+  .chip-orden.activo { background:#3d3a36; border-color:#3d3a36; color:#fff; }
 </style>
 </head>
 <body>
@@ -645,6 +648,7 @@
       var fila = el('div', 'tarea' + (x.estado === 'hecha' || x.estado === 'otro' || x.estado === 'rechazada' ? ' hecha' : ''));
       var txt = el('div', 'txt');
       txt.appendChild(el('div', 'nom', x.tarea));
+      if (x.minutos) txt.appendChild(el('div', 'nota', '⏱ ' + x.minutos + ' min'));
       if (x.nota) txt.appendChild(el('div', 'nota', x.nota));
       if (x.antes && ['pendiente', 'tomada'].indexOf(x.estado) >= 0) {
         txt.appendChild(el('div', 'nota', x.antesFoto ? '✔ Foto del antes lista. Cuando termines, sacá la del después.'
@@ -689,6 +693,31 @@
       if (x.estado === 'tomada') fila.classList.add('mia');
       c.appendChild(fila);
     }
+    // Ordenar: como viene, por tiempo (más cortas primero) o por puntos (más puntos primero).
+    // Las que ya no se pueden hacer quedan abajo, en su orden.
+    var orden = 'normal';
+    try { orden = localStorage.getItem('orden_tareas') || 'normal'; } catch (e) { }
+    function ordenar(lista) {
+      if (orden === 'normal') return lista;
+      var abiertas = lista.filter(function (x) { return ['pendiente', 'tomada', 'revisar'].indexOf(x.estado) >= 0; });
+      var cerradas = lista.filter(function (x) { return abiertas.indexOf(x) < 0; });
+      abiertas = abiertas.map(function (x, i) { return [x, i]; }).sort(function (a, b) {
+        var d = orden === 'tiempo' ? (a[0].minutos || 999) - (b[0].minutos || 999) : (b[0].puntos || 0) - (a[0].puntos || 0);
+        return d || a[1] - b[1];
+      }).map(function (p) { return p[0]; });
+      return abiertas.concat(cerradas);
+    }
+    if (normales.length + extras.length > 1) {
+      var ord = el('div', 'orden');
+      ord.appendChild(el('span', 'nota', 'Ordenar:'));
+      [['normal', 'Como viene'], ['tiempo', '⏱ Más cortas'], ['puntos', '⭐ Más puntos']].forEach(function (o) {
+        var b = el('button', 'chip-orden' + (orden === o[0] ? ' activo' : ''), o[1]);
+        b.onclick = function () { try { localStorage.setItem('orden_tareas', o[0]); } catch (e) { } pintarChico(d); };
+        ord.appendChild(b);
+      });
+      c.insertBefore(ord, c.children[1]);
+    }
+    normales = ordenar(normales); extras = ordenar(extras);
     normales.forEach(function (x) { filaTarea(x, c); });
     if (normales.length) app.appendChild(c);
 
